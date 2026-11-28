@@ -6,6 +6,7 @@ import '../utils/app_colors.dart';
 import '../utils/responsive.dart';
 import '../viewmodels/compare_viewmodel.dart';
 import '../viewmodels/test_history_viewmodel.dart';
+import '../views/assessment_result_screen.dart';
 import '../views/compare.dart';
 
 class TestHistoryScreen extends StatefulWidget {
@@ -40,6 +41,32 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(reason)));
     }
+  }
+
+  /// Mở màn hình xem lại kết quả của bài đã hoàn thành.
+  void _openResult(TestResult test, String? assessmentId) {
+    String? problem;
+    if (!test.isCompleted) {
+      problem = 'Bài đánh giá này chưa hoàn thành nên chưa có kết quả để xem.';
+    } else if (assessmentId == null || assessmentId.isEmpty) {
+      problem = 'Không tìm thấy mã bài đánh giá để mở kết quả.';
+    }
+    if (problem != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(problem)));
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AssessmentResultScreen(
+          assessmentId: assessmentId!,
+          title: test.title,
+          dateLabel: test.createdAtLabel,
+        ),
+      ),
+    );
   }
 
   @override
@@ -102,9 +129,10 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
             itemBuilder: (context, index) {
               final raw = vm.historyList[index];
               if (raw is! Map) return const SizedBox.shrink();
-              return _buildItem(
-                TestResult.fromJson(Map<String, dynamic>.from(raw)),
-              );
+              final map = Map<String, dynamic>.from(raw);
+              final assessmentId =
+                  (map['assessmentId'] ?? map['id'] ?? map['_id'])?.toString();
+              return _buildItem(TestResult.fromJson(map), assessmentId);
             },
           );
         },
@@ -144,7 +172,7 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
     );
   }
 
-  Widget _buildItem(TestResult test) {
+  Widget _buildItem(TestResult test, String? assessmentId) {
     final audience = test.audience == 'freshman'
         ? 'Sinh viên năm nhất'
         : 'Học sinh THPT';
@@ -157,7 +185,9 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
           opacity: _selecting && !test.isCompleted ? 0.5 : 1,
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
-            onTap: _selecting ? () => _onTapItem(test) : null,
+            onTap: _selecting
+                ? () => _onTapItem(test)
+                : () => _openResult(test, assessmentId),
             child: Container(
               padding: EdgeInsets.all(Responsive.s(context, 16)),
               decoration: BoxDecoration(
@@ -228,6 +258,11 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
                       ],
                     ),
                   ),
+                  if (!_selecting)
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textHint,
+                    ),
                 ],
               ),
             ),

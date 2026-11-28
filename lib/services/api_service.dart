@@ -1,11 +1,14 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 class ApiService {
-  static const String baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://192.168.2.21:5000/api',
-  );
+  static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+  // Có truyền API_BASE_URL thì dùng; không thì: web -> localhost, còn lại -> IP máy
+  static const String baseUrl = _envBaseUrl != ''
+      ? _envBaseUrl
+      : (kIsWeb ? 'http://localhost:5000/api' : 'http://192.168.1.2:5000/api');
 
   // Lưu trữ userId của người dùng hiện tại để tự động đính kèm vào header
   static String? currentUserId;
@@ -60,18 +63,41 @@ class ApiService {
 
   // --- 1. AUTHENTICATION ---
 
+  /// Gọi API xác thực. Thử /auth/<action> trước (log server ghi nhóm /api/auth),
+  /// nếu server trả 404 thì thử /<action>. Khi đã biết chắc đường dẫn đúng,
+  /// có thể bỏ nhánh còn lại cho gọn.
+  static Future<http.Response> _postAuth(
+    String action,
+    Map<String, dynamic> body,
+  ) async {
+    const headers = {'Content-Type': 'application/json; charset=utf-8'};
+    final payload = jsonEncode(body);
+
+    var response = await http
+        .post(
+          Uri.parse('$baseUrl/auth/$action'),
+          headers: headers,
+          body: payload,
+        )
+        .timeout(_defaultTimeout);
+
+    if (response.statusCode == 404) {
+      response = await http
+          .post(Uri.parse('$baseUrl/$action'), headers: headers, body: payload)
+          .timeout(_defaultTimeout);
+    }
+    return response;
+  }
+
   static Future<Map<String, dynamic>> login(
     String email,
     String password,
   ) async {
     try {
-      final response = await http
-          .post(
-            Uri.parse('$baseUrl/login'),
-            headers: {'Content-Type': 'application/json; charset=utf-8'},
-            body: jsonEncode({'email': email, 'password': password}),
-          )
-          .timeout(_defaultTimeout);
+      final response = await _postAuth('login', {
+        'email': email,
+        'password': password,
+      });
 
       final data = _safeParseResponse(response);
       if (response.statusCode == 200 && data['success'] == true) {
@@ -91,17 +117,11 @@ class ApiService {
     String fullName,
   ) async {
     try {
-      final response = await http
-          .post(
-            Uri.parse('$baseUrl/register'),
-            headers: {'Content-Type': 'application/json; charset=utf-8'},
-            body: jsonEncode({
-              'email': email,
-              'password': password,
-              'fullName': fullName,
-            }),
-          )
-          .timeout(_defaultTimeout);
+      final response = await _postAuth('register', {
+        'email': email,
+        'password': password,
+        'fullName': fullName,
+      });
       return _safeParseResponse(response);
     } catch (e) {
       return {'success': false, 'message': 'Không thể kết nối tới máy chủ: $e'};

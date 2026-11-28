@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../services/auth_provider.dart';
 import '../utils/app_colors.dart';
 import '../utils/responsive.dart';
 import '../viewmodels/home_viewmodel.dart';
 import 'assessment_flow_screen.dart';
+import 'assessment_result_screen.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
 import 'test_history_screen.dart';
@@ -354,6 +356,44 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  String _formatDate(dynamic raw) {
+    final parsed = DateTime.tryParse(raw?.toString() ?? '');
+    if (parsed == null) return raw?.toString() ?? '';
+    return DateFormat('dd/MM/yyyy HH:mm').format(parsed.toLocal());
+  }
+
+  /// Bấm vào một bài trong "Kết quả gần đây" để xem lại nhận xét chi tiết.
+  void _openResult(
+    BuildContext context, {
+    required String title,
+    required String dateLabel,
+    required bool completed,
+    required String? assessmentId,
+  }) {
+    String? problem;
+    if (!completed) {
+      problem = 'Bài đánh giá này chưa hoàn thành nên chưa có kết quả để xem.';
+    } else if (assessmentId == null || assessmentId.isEmpty) {
+      problem = 'Không tìm thấy mã bài đánh giá để mở kết quả.';
+    }
+    if (problem != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(problem)));
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AssessmentResultScreen(
+          assessmentId: assessmentId!,
+          title: title,
+          dateLabel: dateLabel,
+        ),
+      ),
+    );
+  }
+
   Widget _buildRecentHistoryList(BuildContext context) {
     return Consumer<HomeViewModel>(
       builder: (context, vm, child) {
@@ -393,57 +433,73 @@ class _HomeScreenState extends State<HomeScreen> {
             final audience = item['audience'] == 'freshman'
                 ? 'Sinh viên năm nhất'
                 : 'Học sinh THPT';
-            final date = item['createdAt'] ?? '';
-            return Container(
-              margin: EdgeInsets.only(bottom: Responsive.s(context, 8)),
-              padding: EdgeInsets.all(Responsive.s(context, 12)),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border),
+            final date = _formatDate(item['createdAt']);
+            final assessmentId =
+                (item['assessmentId'] ?? item['id'] ?? item['_id'])?.toString();
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _openResult(
+                context,
+                title: flow,
+                dateLabel: date,
+                completed: item['status'] == 'completed',
+                assessmentId: assessmentId,
               ),
-              child: Row(
-                children: [
-                  Icon(
-                    item['status'] == 'completed'
-                        ? Icons.check_circle_rounded
-                        : Icons.pending_outlined,
-                    color: item['status'] == 'completed'
-                        ? AppColors.success
-                        : AppColors.warning,
-                  ),
-                  SizedBox(width: Responsive.s(context, 10)),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          flow,
-                          style: TextStyle(
-                            fontSize: Responsive.font(context, 13),
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          '$audience · ${item['status'] == 'completed' ? 'Đã hoàn thành' : 'Đang thực hiện'}',
-                          style: TextStyle(
-                            fontSize: Responsive.font(context, 10),
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        if (date.isNotEmpty)
+              child: Container(
+                margin: EdgeInsets.only(bottom: Responsive.s(context, 8)),
+                padding: EdgeInsets.all(Responsive.s(context, 12)),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      item['status'] == 'completed'
+                          ? Icons.check_circle_rounded
+                          : Icons.pending_outlined,
+                      color: item['status'] == 'completed'
+                          ? AppColors.success
+                          : AppColors.warning,
+                    ),
+                    SizedBox(width: Responsive.s(context, 10)),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            date.toString(),
+                            flow,
+                            style: TextStyle(
+                              fontSize: Responsive.font(context, 13),
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            '$audience · ${item['status'] == 'completed' ? 'Đã hoàn thành' : 'Đang thực hiện'}',
                             style: TextStyle(
                               fontSize: Responsive.font(context, 10),
                               color: AppColors.textSecondary,
                             ),
                           ),
-                      ],
+                          if (date.isNotEmpty)
+                            Text(
+                              date.toString(),
+                              style: TextStyle(
+                                fontSize: Responsive.font(context, 10),
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textHint,
+                    ),
+                  ],
+                ),
               ),
             );
           }).toList(),
