@@ -76,26 +76,21 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             icon: Icon(
-              auth.isAuthenticated ? Icons.person_rounded : Icons.login_rounded,
+              Icons.person_rounded,
               color: auth.isAuthenticated
                   ? AppColors.success
                   : AppColors.textPrimary,
             ),
             tooltip: auth.isAuthenticated ? 'Hồ Sơ' : 'Đăng Nhập',
             onPressed: () {
-              if (auth.isAuthenticated) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const ProfileScreen(),
-                  ),
-                );
-              } else {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const LoginScreen()),
-                );
-              }
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => auth.isAuthenticated
+                      ? const ProfileScreen()
+                      : const LoginScreen(),
+                ),
+              );
             },
           ),
         ],
