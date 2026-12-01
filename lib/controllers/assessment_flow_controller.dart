@@ -52,6 +52,7 @@ class AssessmentFlowController extends ChangeNotifier {
   Future<bool> startAssessment({
     required String flow,
     required String audience,
+    required String preferredRegion,
     String? userId,
     String? targetMajorId,
     int? certaintyLevel,
@@ -68,6 +69,7 @@ class AssessmentFlowController extends ChangeNotifier {
     final response = await ApiService.startAssessment(
       flow: flow,
       audience: audience,
+      preferredRegion: preferredRegion,
       userId: userId,
       targetMajorId: targetMajorId,
       certaintyLevel: certaintyLevel,

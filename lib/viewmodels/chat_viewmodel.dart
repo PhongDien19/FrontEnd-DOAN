@@ -54,8 +54,9 @@ class ChatViewModel extends ChangeNotifier {
       final response = await ApiService.sendChatMessage(trimmedText);
 
       final replyText =
-          response['message'] ??
-          response['reply'] ??
+          response['answer']?.toString() ??
+          response['message']?.toString() ??
+          response['reply']?.toString() ??
           'Rất tiếc, AI chưa thể phản hồi lúc này. Bạn vui lòng thử lại nhé!';
       final rawOptions = response['options'] as List?;
       final List<String>? options = rawOptions

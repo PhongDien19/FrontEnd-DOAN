@@ -4,7 +4,10 @@ import '../services/api_service.dart';
 import '../services/auth_provider.dart';
 import '../utils/app_colors.dart';
 import '../utils/assessment_pdf_service.dart';
+import '../utils/clickable_url_text.dart';
 import '../utils/responsive.dart';
+import '../utils/result_chat_sheet.dart';
+import '../widgets/result_conclusion_card.dart';
 
 /// Xem lại kết quả một bài đánh giá đã làm (mở từ màn hình Lịch sử) và xuất PDF.
 class AssessmentResultScreen extends StatefulWidget {
@@ -116,6 +119,20 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
+      floatingActionButton: _result == null
+          ? null
+          : FloatingActionButton(
+              tooltip: 'Chat với Cố vấn AI',
+              onPressed: () => showResultChatSheet(
+                context,
+                _result!['recommendedMajors'] is List
+                    ? _result!['recommendedMajors'] as List
+                    : <dynamic>[],
+              ),
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.textPrimary,
+              child: const Icon(Icons.chat_bubble_rounded),
+            ),
       appBar: AppBar(
         elevation: 0,
         title: Text(
@@ -209,7 +226,12 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
     final score = result['fitScore'];
 
     return SingleChildScrollView(
-      padding: EdgeInsets.all(Responsive.s(context, 20)),
+      padding: EdgeInsets.fromLTRB(
+        Responsive.s(context, 20),
+        Responsive.s(context, 20),
+        Responsive.s(context, 20),
+        Responsive.s(context, 88),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -262,11 +284,13 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
               ),
             ),
           ],
-          _buildBreakdown(result),
+          ResultConclusionCard(result: result),
           if (majors.isNotEmpty) ...[
             const SizedBox(height: 22),
             _label('Ngành học được gợi ý'),
-            ...majors.map((m) => m is Map ? _majorCard(m) : const SizedBox()),
+            ...majors
+                .take(3)
+                .map((m) => m is Map ? _majorCard(m) : const SizedBox()),
           ],
           if (strengths.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -303,126 +327,12 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
     );
   }
 
-  Widget _buildBreakdown(Map<String, dynamic> result) {
-    final personality = result['personalityScores'] is Map
-        ? Map<String, dynamic>.from(result['personalityScores'] as Map)
-        : <String, dynamic>{};
-    final holland = result['hollandScores'] is Map
-        ? Map<String, dynamic>.from(result['hollandScores'] as Map)
-        : <String, dynamic>{};
-    final dimensions = personality['dimensions'] is Map
-        ? Map<String, dynamic>.from(personality['dimensions'] as Map)
-        : <String, dynamic>{};
-    final normalizedHolland = holland['normalizedScores'] is Map
-        ? Map<String, dynamic>.from(holland['normalizedScores'] as Map)
-        : <String, dynamic>{};
-
-    final scores = <List<dynamic>>[
-      ['Ngoại ngữ', result['languageScore']],
-      ['Học tập', result['profileScore']],
-      ['Cơ hội nghề nghiệp', result['careerScore']],
-    ].where((item) => item[1] != null).toList();
-    final personalityType = personality['mbtiType']?.toString();
-    final hollandCode = holland['topCode']?.toString();
-
-    if (scores.isEmpty &&
-        personalityType == null &&
-        hollandCode == null &&
-        normalizedHolland.isEmpty &&
-        dimensions.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 18),
-      child: _card(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _label('Kết quả theo từng trụ cột'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (personalityType != null) _tag('Tính cách', personalityType),
-                if (hollandCode != null) _tag('Holland', hollandCode),
-                ...scores.map((s) => _tag(s[0] as String, '${_fmt(s[1])}/100')),
-                ...dimensions.entries.map((entry) {
-                  final detail = entry.value;
-                  if (detail is! Map || detail['selected'] == null) {
-                    return const SizedBox.shrink();
-                  }
-                  return _tag(entry.key, detail['selected'].toString());
-                }),
-              ],
-            ),
-            if (normalizedHolland.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              const Text(
-                'Điểm sở thích Holland',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              ...normalizedHolland.entries.map((entry) {
-                final value = double.tryParse(entry.value.toString());
-                if (value == null) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 28,
-                        child: Text(
-                          entry.key,
-                          style: const TextStyle(color: AppColors.textPrimary),
-                        ),
-                      ),
-                      Expanded(
-                        child: LinearProgressIndicator(
-                          value: (value / 100).clamp(0.0, 1.0),
-                          color: AppColors.primary,
-                          backgroundColor: AppColors.chip,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 42,
-                        child: Text(
-                          '${value.round()}%',
-                          textAlign: TextAlign.end,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _majorCard(Map major) {
     final schools = major['suggestedSchools'] is List
-        ? (major['suggestedSchools'] as List)
-              .map((s) => s is Map ? s['universityName']?.toString() : null)
-              .whereType<String>()
-              .take(3)
-              .toList()
-        : <String>[];
+        ? (major['suggestedSchools'] as List).whereType<Map>().take(3).toList()
+        : <Map>[];
     final careerPaths = _strList(major['careerPaths']);
     final related = _strList(major['relatedMajors']);
-    final components = major['componentScores'] is Map
-        ? Map<String, dynamic>.from(major['componentScores'] as Map)
-        : <String, dynamic>{};
-
     const detailStyle = TextStyle(color: AppColors.textSecondary, fontSize: 12);
 
     return Container(
@@ -464,25 +374,19 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
               padding: const EdgeInsets.only(top: 6),
               child: Text('Lĩnh vực: ${major['category']}', style: detailStyle),
             ),
-          if (components.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: components.entries
-                    .where((e) => e.value != null)
-                    .map((e) => _tag(e.key, '${_fmt(e.value)}/100'))
-                    .toList(),
-              ),
-            ),
           if (schools.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                'Trường gợi ý: ${schools.join(', ')}',
-                style: detailStyle,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Trường và điểm chuẩn tham khảo',
+                    style: detailStyle,
+                  ),
+                ),
+                ...schools.map(_suggestedSchool),
+              ],
             ),
           if (careerPaths.isNotEmpty)
             Padding(
@@ -498,6 +402,50 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
               child: Text(
                 'Ngành liên quan: ${related.join(', ')}',
                 style: detailStyle,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _suggestedSchool(Map school) {
+    final name = school['universityName']?.toString() ?? 'Trường đại học';
+    final cutoffScore = school['cutoffScore'];
+    final scoreScale = school['scoreScale']?.toString();
+    final website =
+        school['universityWebsite']?.toString() ??
+        school['sourceUrl']?.toString();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            name,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (cutoffScore != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(
+                'Điểm chuẩn: ${_fmt(cutoffScore)}${scoreScale == null ? '' : '/$scoreScale'}',
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          if (website != null && website.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: ClickableUrlText(
+                text: website,
+                style: const TextStyle(fontSize: 12),
               ),
             ),
         ],
@@ -530,21 +478,6 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
           fontWeight: FontWeight.bold,
           fontSize: 15,
         ),
-      ),
-    );
-  }
-
-  Widget _tag(String label, String value) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Text(
-        '$label: $value',
-        style: const TextStyle(color: AppColors.textPrimary, fontSize: 12),
       ),
     );
   }

@@ -179,6 +179,7 @@ class ApiService {
   static Future<Map<String, dynamic>> startAssessment({
     required String flow,
     required String audience,
+    required String preferredRegion,
     String? userId,
     String? targetMajorId,
     int? certaintyLevel,
@@ -192,6 +193,7 @@ class ApiService {
             body: jsonEncode({
               'flow': flow,
               'audience': audience,
+              'preferredRegion': preferredRegion,
               'userId': ?userId,
               'targetMajorId': ?targetMajorId,
               'certaintyLevel': ?certaintyLevel,
@@ -300,7 +302,7 @@ class ApiService {
     try {
       final response = await http
           .post(
-            Uri.parse('$baseUrl/chat/ask'),
+            Uri.parse('$baseUrl/ai/ask'),
             headers: _headers,
             body: jsonEncode({'question': question}),
           )
