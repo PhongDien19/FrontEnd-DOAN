@@ -350,8 +350,9 @@ class AssessmentPdfService {
       v is List ? v.map((e) => e.toString()).toList() : <String>[];
 
   static String _fmt(dynamic v) {
-    if (v is num)
+    if (v is num) {
       return v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
+    }
     return v.toString();
   }
 

@@ -35,11 +35,10 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
     final reportDate = DateFormat('dd/MM/yyyy').format(DateTime.now());
 
     final rawAssessments = report['assessments'] as List? ?? [];
-    final List<Map<String, dynamic>> assessments = rawAssessments.map((item) {
+    final assessments = rawAssessments.map((item) {
       if (item is Map<String, dynamic>) return item;
       return <String, dynamic>{};
     }).toList();
-
     final overallAnalysis =
         report['overallAnalysis']?.toString() ??
         report['summary']?.toString() ??
@@ -87,7 +86,16 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: AppColors.background,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textPrimary,
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: Text(
           'Báo Cáo Hướng Nghiệp AI',
           style: TextStyle(
@@ -154,11 +162,11 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
                     _buildUserOverviewHeader(context, auth),
                     SizedBox(height: Responsive.s(context, 20)),
                     _buildOverallAnalysisCard(context, vm.report!),
-                    SizedBox(height: Responsive.s(context, 20)),
+                    SizedBox(height: Responsive.s(context, 22)),
                     _buildPillarsAssessmentSection(context, vm.report!),
-                    SizedBox(height: Responsive.s(context, 20)),
+                    SizedBox(height: Responsive.s(context, 22)),
                     _buildCareerSuggestionsSection(context, vm.report!),
-                    SizedBox(height: Responsive.s(context, 20)),
+                    SizedBox(height: Responsive.s(context, 22)),
                     _buildActionableAdviceCard(context, vm.report!),
                     SizedBox(height: Responsive.s(context, 24)),
                     _buildBottomActionButtons(context, auth, vm.report!),
@@ -207,10 +215,17 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.warning_amber_rounded,
-              size: Responsive.s(context, 64),
-              color: AppColors.warning,
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.warning.withValues(alpha: 0.14),
+              ),
+              child: Icon(
+                Icons.warning_amber_rounded,
+                size: Responsive.s(context, 48),
+                color: AppColors.warning,
+              ),
             ),
             SizedBox(height: Responsive.s(context, 16)),
             Text(
@@ -234,7 +249,10 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
             ElevatedButton.icon(
               onPressed: () => vm.fetchReport(auth),
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Thử Lại'),
+              label: const Text(
+                'Thử Lại',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: AppColors.textPrimary,
@@ -243,7 +261,7 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
                   vertical: Responsive.s(context, 12),
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
             ),
@@ -271,6 +289,30 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
 
   // --- THÀNH PHẦN GIAO DIỆN CHÍNH ---
 
+  Widget _sectionHeader(BuildContext context, String title, Color color) {
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 18,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+        SizedBox(width: Responsive.s(context, 8)),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: Responsive.font(context, 16),
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildUserOverviewHeader(BuildContext context, AuthProvider auth) {
     final targetJobText = auth.targetJob.isNotEmpty
         ? auth.targetJob
@@ -283,21 +325,38 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
       padding: EdgeInsets.all(Responsive.s(context, 16)),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: Responsive.s(context, 24),
-            backgroundColor: AppColors.primary.withValues(alpha: 0.2),
-            child: Icon(
-              Icons.person_rounded,
-              color: AppColors.primaryDark,
-              size: Responsive.s(context, 26),
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.5),
+                width: 1.5,
+              ),
+            ),
+            child: CircleAvatar(
+              radius: Responsive.s(context, 23),
+              backgroundColor: AppColors.primary.withValues(alpha: 0.18),
+              child: Icon(
+                Icons.person_rounded,
+                color: AppColors.primaryDark,
+                size: Responsive.s(context, 26),
+              ),
             ),
           ),
-          SizedBox(width: Responsive.s(context, 12)),
+          SizedBox(width: Responsive.s(context, 14)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,7 +371,7 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
                     color: AppColors.textPrimary,
                   ),
                 ),
-                SizedBox(height: Responsive.s(context, 4)),
+                SizedBox(height: Responsive.s(context, 5)),
                 Text(
                   'Mục tiêu: $targetJobText • Trình độ: $eduLevelText',
                   style: TextStyle(
@@ -341,20 +400,34 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
       padding: EdgeInsets.all(Responsive.s(context, 20)),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppColors.primary.withValues(alpha: 0.2), AppColors.surface],
+          colors: [
+            AppColors.primary.withValues(alpha: 0.18),
+            AppColors.surface,
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome_rounded, color: AppColors.success),
-              SizedBox(width: Responsive.s(context, 8)),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.success.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: AppColors.success,
+                  size: 20,
+                ),
+              ),
+              SizedBox(width: Responsive.s(context, 10)),
               Text(
                 'Phân Tích Tổng Quan Từ AI',
                 style: TextStyle(
@@ -369,9 +442,9 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
           Text(
             analysis,
             style: TextStyle(
-              fontSize: Responsive.font(context, 13),
+              fontSize: Responsive.font(context, 13.5),
               color: AppColors.textBody,
-              height: 1.5,
+              height: 1.55,
             ),
           ),
         ],
@@ -392,13 +465,10 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        _sectionHeader(
+          context,
           'Kết Quả Chi Tiết 4 Trụ Cột',
-          style: TextStyle(
-            fontSize: Responsive.font(context, 16),
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
+          AppColors.primary,
         ),
         SizedBox(height: Responsive.s(context, 12)),
         ListView.separated(
@@ -418,8 +488,15 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
               padding: EdgeInsets.all(Responsive.s(context, 16)),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AppColors.border),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.025),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -428,13 +505,39 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
-                        child: Text(
-                          title,
-                          style: TextStyle(
-                            fontSize: Responsive.font(context, 14),
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.warning,
-                          ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 24,
+                              height: 24,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: AppColors.warning.withValues(
+                                  alpha: 0.16,
+                                ),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Text(
+                                '${index + 1}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.warning,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                title,
+                                style: TextStyle(
+                                  fontSize: Responsive.font(context, 14),
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       Container(
@@ -443,27 +546,27 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
                           vertical: Responsive.s(context, 4),
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
+                          color: AppColors.primary.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           'Điểm: $score',
                           style: TextStyle(
                             fontSize: Responsive.font(context, 12),
                             fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
+                            color: AppColors.primaryDark,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: Responsive.s(context, 8)),
+                  SizedBox(height: Responsive.s(context, 10)),
                   Text(
                     interpretation,
                     style: TextStyle(
-                      fontSize: Responsive.font(context, 12),
+                      fontSize: Responsive.font(context, 12.5),
                       color: AppColors.textSecondary,
-                      height: 1.4,
+                      height: 1.45,
                     ),
                   ),
                 ],
@@ -490,18 +593,11 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Gợi Ý Nghề Nghiệp Phù Hợp',
-          style: TextStyle(
-            fontSize: Responsive.font(context, 16),
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
-        ),
+        _sectionHeader(context, 'Gợi Ý Nghề Nghiệp Phù Hợp', AppColors.success),
         SizedBox(height: Responsive.s(context, 12)),
         Wrap(
           spacing: Responsive.s(context, 8),
-          runSpacing: Responsive.s(context, 8),
+          runSpacing: Responsive.s(context, 10),
           children: suggestions.map((career) {
             return Container(
               padding: EdgeInsets.symmetric(
@@ -510,10 +606,17 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
               ),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: AppColors.success.withValues(alpha: 0.4),
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.02),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -551,10 +654,10 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
         'Hãy bắt đầu trau dồi các kỹ năng cốt lõi và tham vấn cố vấn AI để xây dựng lộ trình chi tiết từng tháng.';
 
     return Container(
-      padding: EdgeInsets.all(Responsive.s(context, 16)),
+      padding: EdgeInsets.all(Responsive.s(context, 18)),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -562,28 +665,36 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.lightbulb_outline_rounded,
-                color: AppColors.warning,
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.warning.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.lightbulb_outline_rounded,
+                  color: AppColors.warning,
+                  size: 20,
+                ),
               ),
-              SizedBox(width: Responsive.s(context, 8)),
+              SizedBox(width: Responsive.s(context, 10)),
               Text(
                 'Lộ Trình & Lời Khuyên',
                 style: TextStyle(
-                  fontSize: Responsive.font(context, 14),
+                  fontSize: Responsive.font(context, 15),
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary,
                 ),
               ),
             ],
           ),
-          SizedBox(height: Responsive.s(context, 10)),
+          SizedBox(height: Responsive.s(context, 12)),
           Text(
             advice,
             style: TextStyle(
               fontSize: Responsive.font(context, 13),
-              color: AppColors.textSecondary,
-              height: 1.4,
+              color: AppColors.textBody,
+              height: 1.5,
             ),
           ),
         ],
@@ -600,7 +711,7 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
       children: [
         SizedBox(
           width: double.infinity,
-          height: Responsive.s(context, 48),
+          height: Responsive.s(context, 50),
           child: ElevatedButton.icon(
             onPressed: () {
               final rawSuggestions =
@@ -625,32 +736,38 @@ class _ComprehensiveReportScreenState extends State<ComprehensiveReportScreen> {
               );
             },
             icon: const Icon(Icons.forum_rounded),
-            label: const Text('Hỏi Thêm Cố Vấn AI Về Báo Cáo Này'),
+            label: const Text(
+              'Hỏi Thêm Cố Vấn AI Về Báo Cáo Này',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
               foregroundColor: AppColors.textPrimary,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
               ),
               elevation: 0,
             ),
           ),
         ),
-        SizedBox(height: Responsive.s(context, 10)),
+        SizedBox(height: Responsive.s(context, 12)),
         SizedBox(
           width: double.infinity,
-          height: Responsive.s(context, 48),
+          height: Responsive.s(context, 50),
           child: OutlinedButton.icon(
             onPressed: () => _exportPdf(context, auth, report),
             icon: const Icon(Icons.download_rounded, color: AppColors.success),
             label: const Text(
               'Tải Xuất File Báo Cáo PDF',
-              style: TextStyle(color: AppColors.success),
+              style: TextStyle(
+                color: AppColors.success,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             style: OutlinedButton.styleFrom(
               side: const BorderSide(color: AppColors.success, width: 1.5),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
               ),
             ),
           ),

@@ -19,7 +19,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // Đã tải dữ liệu cho tài khoản nào (để tải lại khi đăng nhập/đăng xuất/đổi tài khoản).
   String? _loadedForUserId;
 
   @override
@@ -50,50 +49,91 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: AppColors.background,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: Row(
           children: [
             Container(
-              padding: EdgeInsets.all(Responsive.s(context, 6)),
+              padding: EdgeInsets.all(Responsive.s(context, 8)),
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.primary.withValues(alpha: 0.2),
+                color: AppColors.primary.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.psychology_rounded,
                 color: AppColors.primaryDark,
+                size: Responsive.s(context, 22),
               ),
             ),
             SizedBox(width: Responsive.s(context, 10)),
             Text(
               'Hướng Nghiệp AI',
               style: TextStyle(
-                fontSize: Responsive.font(context, 16),
-                fontWeight: FontWeight.bold,
+                fontSize: Responsive.font(context, 17),
+                fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary,
+                letterSpacing: -0.3,
               ),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            icon: Icon(
-              Icons.person_rounded,
-              color: auth.isAuthenticated
-                  ? AppColors.success
-                  : AppColors.textPrimary,
-            ),
-            tooltip: auth.isAuthenticated ? 'Hồ Sơ' : 'Đăng Nhập',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => auth.isAuthenticated
-                      ? const ProfileScreen()
-                      : const LoginScreen(),
+          Padding(
+            padding: EdgeInsets.only(right: Responsive.s(context, 12)),
+            child: InkWell(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => auth.isAuthenticated
+                        ? const ProfileScreen()
+                        : const LoginScreen(),
+                  ),
+                );
+              },
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: Responsive.s(context, 12),
+                  vertical: Responsive.s(context, 6),
                 ),
-              );
-            },
+                decoration: BoxDecoration(
+                  color: auth.isAuthenticated
+                      ? AppColors.success.withValues(alpha: 0.12)
+                      : AppColors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: auth.isAuthenticated
+                        ? AppColors.success.withValues(alpha: 0.4)
+                        : AppColors.border,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.person_rounded,
+                      size: Responsive.s(context, 18),
+                      color: auth.isAuthenticated
+                          ? AppColors.success
+                          : AppColors.textPrimary,
+                    ),
+                    SizedBox(width: Responsive.s(context, 4)),
+                    Text(
+                      auth.isAuthenticated ? 'Hồ sơ' : 'Đăng nhập',
+                      style: TextStyle(
+                        fontSize: Responsive.font(context, 12),
+                        fontWeight: FontWeight.w600,
+                        color: auth.isAuthenticated
+                            ? AppColors.success
+                            : AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -108,39 +148,63 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Banner chào mừng
                   _buildWelcomeBanner(context, auth),
-                  SizedBox(height: Responsive.s(context, 20)),
+                  SizedBox(height: Responsive.s(context, 18)),
 
                   _buildAssessmentCard(context),
-                  SizedBox(height: Responsive.s(context, 24)),
+                  SizedBox(height: Responsive.s(context, 26)),
 
-                  Text(
-                    'Các phần trong bài đánh giá',
-                    style: TextStyle(
-                      fontSize: Responsive.font(context, 16),
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 4,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      SizedBox(width: Responsive.s(context, 8)),
+                      Text(
+                        'Các phần trong bài đánh giá',
+                        style: TextStyle(
+                          fontSize: Responsive.font(context, 16),
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
                   ),
-                  SizedBox(height: Responsive.s(context, 12)),
-                  _buildPillarGrid(context),
-                  SizedBox(height: Responsive.s(context, 24)),
+                  SizedBox(height: Responsive.s(context, 14)),
+                  _buildPillarSection(context),
+                  SizedBox(height: Responsive.s(context, 26)),
 
-                  // Lịch sử đánh giá gần đây
                   if (auth.isAuthenticated) ...[
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Kết Quả Gần Đây',
-                          style: TextStyle(
-                            fontSize: Responsive.font(context, 16),
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
+                        Row(
+                          children: [
+                            Container(
+                              width: 4,
+                              height: 18,
+                              decoration: BoxDecoration(
+                                color: AppColors.success,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                            SizedBox(width: Responsive.s(context, 8)),
+                            Text(
+                              'Kết Quả Gần Đây',
+                              style: TextStyle(
+                                fontSize: Responsive.font(context, 16),
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ],
                         ),
-                        TextButton(
+                        TextButton.icon(
                           onPressed: () {
                             Navigator.push(
                               context,
@@ -149,9 +213,18 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ).then((_) => _refreshDashboard());
                           },
-                          child: const Text(
+                          icon: const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 12,
+                            color: AppColors.primaryDark,
+                          ),
+                          iconAlignment: IconAlignment.end,
+                          label: const Text(
                             'Xem tất cả',
-                            style: TextStyle(color: AppColors.primaryDark),
+                            style: TextStyle(
+                              color: AppColors.primaryDark,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
@@ -174,33 +247,58 @@ class _HomeScreenState extends State<HomeScreen> {
         : 'Bạn';
 
     return Container(
-      padding: EdgeInsets.all(Responsive.s(context, 20)),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.primary.withValues(alpha: 0.7)],
+          colors: [
+            AppColors.primary,
+            AppColors.primary.withValues(alpha: 0.82),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.28),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Text(
-            'Xin chào, $name! 👋',
-            style: TextStyle(
-              fontSize: Responsive.font(context, 20),
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+          Positioned(
+            right: -15,
+            bottom: -15,
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              size: Responsive.s(context, 100),
+              color: Colors.white.withValues(alpha: 0.18),
             ),
           ),
-          SizedBox(height: Responsive.s(context, 6)),
-          Text(
-            'Khám phá tiềm năng cá nhân và định hình lộ trình sự nghiệp tối ưu cùng AI.',
-            style: TextStyle(
-              fontSize: Responsive.font(context, 13),
-              color: AppColors.textPrimary.withValues(alpha: 0.9),
-              height: 1.4,
+          Padding(
+            padding: EdgeInsets.all(Responsive.s(context, 20)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Xin chào, $name! 👋',
+                  style: TextStyle(
+                    fontSize: Responsive.font(context, 21),
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                SizedBox(height: Responsive.s(context, 6)),
+                Text(
+                  'Khám phá tiềm năng cá nhân và định hình lộ trình sự nghiệp tối ưu cùng AI.',
+                  style: TextStyle(
+                    fontSize: Responsive.font(context, 13),
+                    color: AppColors.textPrimary.withValues(alpha: 0.85),
+                    height: 1.45,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -213,16 +311,23 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: EdgeInsets.all(Responsive.s(context, 16)),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.success.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.success.withValues(alpha: 0.35)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
             padding: EdgeInsets.all(Responsive.s(context, 12)),
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.success.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(14),
+              color: AppColors.success.withValues(alpha: 0.14),
             ),
             child: Icon(
               Icons.analytics_rounded,
@@ -247,13 +352,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text(
                   'Trả lời từng phần để nhận gợi ý ngành phù hợp từ hệ thống',
                   style: TextStyle(
-                    fontSize: Responsive.font(context, 11),
+                    fontSize: Responsive.font(context, 11.5),
                     color: AppColors.textSecondary,
+                    height: 1.35,
                   ),
                 ),
               ],
             ),
           ),
+          SizedBox(width: Responsive.s(context, 8)),
           ElevatedButton(
             onPressed: () {
               Navigator.push(
@@ -265,18 +372,26 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.onPrimary,
+              foregroundColor: AppColors.textPrimary,
+              elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
               ),
               padding: EdgeInsets.symmetric(
-                horizontal: Responsive.s(context, 12),
-                vertical: Responsive.s(context, 8),
+                horizontal: Responsive.s(context, 14),
+                vertical: Responsive.s(context, 10),
               ),
             ),
-            child: const Text(
-              'Bắt đầu',
-              style: TextStyle(fontWeight: FontWeight.bold),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Bắt đầu',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                SizedBox(width: Responsive.s(context, 4)),
+                const Icon(Icons.arrow_forward_rounded, size: 16),
+              ],
             ),
           ),
         ],
@@ -284,75 +399,174 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildPillarGrid(BuildContext context) {
+  Widget _buildPillarSection(BuildContext context) {
     final pillars = [
       {
         'title': 'Hồ sơ học tập',
+        'subtitle': 'Điểm số & môn thế mạnh',
         'icon': Icons.school_rounded,
         'color': const Color(0xFF4ECDC4),
       },
       {
         'title': 'Tính cách',
+        'subtitle': 'Xu hướng hành vi & tư duy',
         'icon': Icons.psychology_alt_rounded,
-        'color': AppColors.primary,
+        'color': AppColors.primaryDark,
       },
       {
         'title': 'Sở thích nghề nghiệp',
+        'subtitle': 'Nhóm ngành theo Holland',
         'icon': Icons.palette_rounded,
         'color': AppColors.error,
       },
       {
         'title': 'Năng lực ngoại ngữ',
+        'subtitle': 'Trình độ & chứng chỉ hiện có',
         'icon': Icons.translate_rounded,
         'color': AppColors.warning,
       },
-      {
-        'title': 'Cơ hội nghề nghiệp',
-        'icon': Icons.work_outline_rounded,
-        'color': AppColors.success,
-      },
     ];
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 1.4,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
-      itemCount: pillars.length,
-      itemBuilder: (context, index) {
-        final p = pillars[index];
-        return Container(
+    final fifthPillar = {
+      'title': 'Cơ hội nghề nghiệp',
+      'subtitle': 'Nhu cầu thị trường & định hướng khu vực',
+      'icon': Icons.work_outline_rounded,
+      'color': AppColors.success,
+    };
+
+    return Column(
+      children: [
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            childAspectRatio: 1.35,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+          ),
+          itemCount: pillars.length,
+          itemBuilder: (context, index) {
+            final p = pillars[index];
+            final color = p['color'] as Color;
+            return Container(
+              padding: EdgeInsets.all(Responsive.s(context, 14)),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.border),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(Responsive.s(context, 8)),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      p['icon'] as IconData,
+                      color: color,
+                      size: Responsive.s(context, 22),
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p['title'] as String,
+                        style: TextStyle(
+                          fontSize: Responsive.font(context, 13.5),
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        p['subtitle'] as String,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: Responsive.font(context, 11),
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 12),
+        // Thẻ thứ 5 trải full chiều ngang để cân đối bố cục
+        Container(
           padding: EdgeInsets.all(Responsive.s(context, 14)),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Icon(
-                p['icon'] as IconData,
-                color: p['color'] as Color,
-                size: Responsive.s(context, 26),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
               ),
-              Text(
-                p['title'] as String,
-                style: TextStyle(
-                  fontSize: Responsive.font(context, 13),
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(Responsive.s(context, 10)),
+                decoration: BoxDecoration(
+                  color: (fifthPillar['color'] as Color).withValues(
+                    alpha: 0.14,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  fifthPillar['icon'] as IconData,
+                  color: fifthPillar['color'] as Color,
+                  size: Responsive.s(context, 22),
+                ),
+              ),
+              SizedBox(width: Responsive.s(context, 12)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      fifthPillar['title'] as String,
+                      style: TextStyle(
+                        fontSize: Responsive.font(context, 13.5),
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      fifthPillar['subtitle'] as String,
+                      style: TextStyle(
+                        fontSize: Responsive.font(context, 11.5),
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 
@@ -362,7 +576,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return DateFormat('dd/MM/yyyy HH:mm').format(parsed.toLocal());
   }
 
-  /// Bấm vào một bài trong "Kết quả gần đây" để xem lại nhận xét chi tiết.
   void _openResult(
     BuildContext context, {
     required String title,
@@ -409,18 +622,29 @@ class _HomeScreenState extends State<HomeScreen> {
         if (vm.recentHistory.isEmpty) {
           return Container(
             width: double.infinity,
-            padding: EdgeInsets.all(Responsive.s(context, 16)),
+            padding: EdgeInsets.all(Responsive.s(context, 20)),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
             ),
-            child: Text(
-              'Chưa có bài kiểm tra nào được thực hiện.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: Responsive.font(context, 12),
-                color: AppColors.textSecondary,
-              ),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.history_edu_rounded,
+                  size: 32,
+                  color: AppColors.textHint.withValues(alpha: 0.7),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Chưa có bài kiểm tra nào được thực hiện.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: Responsive.font(context, 12.5),
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
             ),
           );
         }
@@ -436,69 +660,95 @@ class _HomeScreenState extends State<HomeScreen> {
             final date = _formatDate(item['createdAt']);
             final assessmentId =
                 (item['assessmentId'] ?? item['id'] ?? item['_id'])?.toString();
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _openResult(
-                context,
-                title: flow,
-                dateLabel: date,
-                completed: item['status'] == 'completed',
-                assessmentId: assessmentId,
-              ),
-              child: Container(
-                margin: EdgeInsets.only(bottom: Responsive.s(context, 8)),
-                padding: EdgeInsets.all(Responsive.s(context, 12)),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.border),
+            final isCompleted = item['status'] == 'completed';
+
+            return Padding(
+              padding: EdgeInsets.only(bottom: Responsive.s(context, 10)),
+              child: InkWell(
+                onTap: () => _openResult(
+                  context,
+                  title: flow,
+                  dateLabel: date,
+                  completed: isCompleted,
+                  assessmentId: assessmentId,
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      item['status'] == 'completed'
-                          ? Icons.check_circle_rounded
-                          : Icons.pending_outlined,
-                      color: item['status'] == 'completed'
-                          ? AppColors.success
-                          : AppColors.warning,
-                    ),
-                    SizedBox(width: Responsive.s(context, 10)),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            flow,
-                            style: TextStyle(
-                              fontSize: Responsive.font(context, 13),
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          Text(
-                            '$audience · ${item['status'] == 'completed' ? 'Đã hoàn thành' : 'Đang thực hiện'}',
-                            style: TextStyle(
-                              fontSize: Responsive.font(context, 10),
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          if (date.isNotEmpty)
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: EdgeInsets.all(Responsive.s(context, 14)),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.025),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(Responsive.s(context, 8)),
+                        decoration: BoxDecoration(
+                          color:
+                              (isCompleted
+                                      ? AppColors.success
+                                      : AppColors.warning)
+                                  .withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          isCompleted
+                              ? Icons.check_circle_rounded
+                              : Icons.pending_outlined,
+                          color: isCompleted
+                              ? AppColors.success
+                              : AppColors.warning,
+                          size: 20,
+                        ),
+                      ),
+                      SizedBox(width: Responsive.s(context, 12)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              date.toString(),
+                              flow,
                               style: TextStyle(
-                                fontSize: Responsive.font(context, 10),
+                                fontSize: Responsive.font(context, 13.5),
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '$audience · ${isCompleted ? 'Đã hoàn thành' : 'Đang thực hiện'}',
+                              style: TextStyle(
+                                fontSize: Responsive.font(context, 11),
                                 color: AppColors.textSecondary,
                               ),
                             ),
-                        ],
+                            if (date.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                date,
+                                style: TextStyle(
+                                  fontSize: Responsive.font(context, 10.5),
+                                  color: AppColors.textHint,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.textHint,
-                    ),
-                  ],
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.textHint,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );

@@ -98,6 +98,8 @@ class _DynamicSurveyScreenState extends State<DynamicSurveyScreen> {
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(
+            backgroundColor: AppColors.background,
+            surfaceTintColor: Colors.transparent,
             elevation: 0,
             title: Text(
               'Khảo Sát Động Hướng Nghiệp',
@@ -156,20 +158,34 @@ class _DynamicSurveyScreenState extends State<DynamicSurveyScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              padding: EdgeInsets.all(Responsive.s(context, 16)),
+              padding: EdgeInsets.all(Responsive.s(context, 18)),
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.primary.withValues(alpha: 0.16),
+                    AppColors.surface,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.3),
+                  color: AppColors.primary.withValues(alpha: 0.35),
                 ),
               ),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.quiz_rounded,
-                    color: AppColors.primaryDark,
-                    size: 32,
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.quiz_rounded,
+                      color: AppColors.primaryDark,
+                      size: 26,
+                    ),
                   ),
                   SizedBox(width: Responsive.s(context, 12)),
                   Expanded(
@@ -190,6 +206,7 @@ class _DynamicSurveyScreenState extends State<DynamicSurveyScreen> {
                           style: TextStyle(
                             fontSize: Responsive.font(context, 12),
                             color: AppColors.textSecondary,
+                            height: 1.4,
                           ),
                         ),
                       ],
@@ -198,13 +215,11 @@ class _DynamicSurveyScreenState extends State<DynamicSurveyScreen> {
                 ],
               ),
             ),
-            SizedBox(height: Responsive.s(context, 20)),
-
-            // Chọn Chế độ khảo sát
+            SizedBox(height: Responsive.s(context, 22)),
             Text(
               'Chế Độ Khảo Sát',
               style: TextStyle(
-                fontSize: Responsive.font(context, 14),
+                fontSize: Responsive.font(context, 14.5),
                 fontWeight: FontWeight.bold,
                 color: AppColors.textPrimary,
               ),
@@ -219,7 +234,7 @@ class _DynamicSurveyScreenState extends State<DynamicSurveyScreen> {
                     Icons.explore_outlined,
                   ),
                 ),
-                SizedBox(width: Responsive.s(context, 10)),
+                SizedBox(width: Responsive.s(context, 12)),
                 Expanded(
                   child: _buildModeTile(
                     'TARGET',
@@ -230,79 +245,63 @@ class _DynamicSurveyScreenState extends State<DynamicSurveyScreen> {
               ],
             ),
             SizedBox(height: Responsive.s(context, 20)),
-
-            TextFormField(
-              controller: _targetCareerController,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: InputDecoration(
-                labelText: 'Ngành nghề quan tâm / mục tiêu',
-                labelStyle: const TextStyle(color: AppColors.textSecondary),
-                hintText: 'VD: Thiết kế Đồ họa, AI Engineer',
-                hintStyle: const TextStyle(color: AppColors.textHint),
-                filled: true,
-                fillColor: AppColors.surface,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
+            Container(
+              padding: EdgeInsets.all(Responsive.s(context, 16)),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                children: [
+                  TextFormField(
+                    controller: _targetCareerController,
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: _fieldDecoration(
+                      label: 'Ngành nghề quan tâm / mục tiêu',
+                      hint: 'VD: Thiết kế Đồ họa, AI Engineer',
+                    ),
+                  ),
+                  SizedBox(height: Responsive.s(context, 16)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _ageController,
+                          keyboardType: TextInputType.number,
+                          style: const TextStyle(color: AppColors.textPrimary),
+                          decoration: _fieldDecoration(label: 'Tuổi'),
+                        ),
+                      ),
+                      SizedBox(width: Responsive.s(context, 12)),
+                      Expanded(
+                        flex: 2,
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _educationLevel,
+                          dropdownColor: AppColors.surface,
+                          style: const TextStyle(color: AppColors.textPrimary),
+                          decoration: _fieldDecoration(label: 'Trình độ'),
+                          items: _educationOptions
+                              .map(
+                                (e) =>
+                                    DropdownMenuItem(value: e, child: Text(e)),
+                              )
+                              .toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() => _educationLevel = val);
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            SizedBox(height: Responsive.s(context, 16)),
-
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _ageController,
-                    keyboardType: TextInputType.number,
-                    style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: InputDecoration(
-                      labelText: 'Tuổi',
-                      labelStyle: const TextStyle(
-                        color: AppColors.textSecondary,
-                      ),
-                      filled: true,
-                      fillColor: AppColors.surface,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(width: Responsive.s(context, 12)),
-                Expanded(
-                  flex: 2,
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _educationLevel,
-                    dropdownColor: AppColors.surface,
-                    style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: InputDecoration(
-                      labelText: 'Trình độ',
-                      labelStyle: const TextStyle(
-                        color: AppColors.textSecondary,
-                      ),
-                      filled: true,
-                      fillColor: AppColors.surface,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                    items: _educationOptions
-                        .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) setState(() => _educationLevel = val);
-                    },
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: Responsive.s(context, 28)),
-
+            SizedBox(height: Responsive.s(context, 26)),
             SizedBox(
-              height: Responsive.s(context, 48),
+              height: Responsive.s(context, 50),
               child: ElevatedButton.icon(
                 onPressed: () => _startSurvey(vm),
                 icon: const Icon(Icons.rocket_launch_rounded),
@@ -313,8 +312,9 @@ class _DynamicSurveyScreenState extends State<DynamicSurveyScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.textPrimary,
+                  elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
               ),
@@ -325,36 +325,69 @@ class _DynamicSurveyScreenState extends State<DynamicSurveyScreen> {
     );
   }
 
+  InputDecoration _fieldDecoration({required String label, String? hint}) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+      hintText: hint,
+      hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 13),
+      filled: true,
+      fillColor: AppColors.background,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.primaryDark, width: 1.5),
+      ),
+    );
+  }
+
   Widget _buildModeTile(String modeKey, String title, IconData icon) {
     final isSelected = _mode == modeKey;
     return InkWell(
       onTap: () => setState(() => _mode = modeKey),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: EdgeInsets.all(Responsive.s(context, 12)),
+        padding: EdgeInsets.all(Responsive.s(context, 14)),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.primary.withValues(alpha: 0.15)
+              ? AppColors.primary.withValues(alpha: 0.14)
               : AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.border,
-            width: isSelected ? 2 : 1,
+            color: isSelected ? AppColors.primaryDark : AppColors.border,
+            width: isSelected ? 1.8 : 1,
           ),
         ),
         child: Column(
           children: [
-            Icon(
-              icon,
-              color: isSelected ? AppColors.primary : AppColors.textSecondary,
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: (isSelected ? AppColors.primaryDark : AppColors.textHint)
+                    .withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: isSelected
+                    ? AppColors.primaryDark
+                    : AppColors.textSecondary,
+              ),
             ),
-            SizedBox(height: Responsive.s(context, 6)),
+            SizedBox(height: Responsive.s(context, 8)),
             Text(
               title,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: Responsive.font(context, 12),
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                fontSize: Responsive.font(context, 12.5),
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 color: isSelected
                     ? AppColors.textPrimary
                     : AppColors.textSecondary,
@@ -384,91 +417,153 @@ class _DynamicSurveyScreenState extends State<DynamicSurveyScreen> {
 
     return Column(
       children: [
-        LinearProgressIndicator(
-          value: (vm.currentIndex + 1) / vm.questions.length,
-          backgroundColor: AppColors.surface,
-          valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            Responsive.s(context, 20),
+            Responsive.s(context, 8),
+            Responsive.s(context, 20),
+            0,
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Câu ${vm.currentIndex + 1} / ${vm.questions.length}',
+                    style: TextStyle(
+                      color: AppColors.primaryDark,
+                      fontWeight: FontWeight.bold,
+                      fontSize: Responsive.font(context, 13),
+                    ),
+                  ),
+                  Text(
+                    '${(((vm.currentIndex + 1) / vm.questions.length) * 100).round()}%',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: Responsive.font(context, 12),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: (vm.currentIndex + 1) / vm.questions.length,
+                  backgroundColor: AppColors.chip,
+                  minHeight: 7,
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         Expanded(
           child: SingleChildScrollView(
             padding: EdgeInsets.all(Responsive.s(context, 20)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Câu ${vm.currentIndex + 1} / ${vm.questions.length}',
-                  style: TextStyle(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: Responsive.font(context, 13),
-                  ),
-                ),
-                SizedBox(height: Responsive.s(context, 12)),
-                Container(
-                  padding: EdgeInsets.all(Responsive.s(context, 18)),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Text(
+            child: Container(
+              padding: EdgeInsets.all(Responsive.s(context, 18)),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
                     title,
                     style: TextStyle(
-                      fontSize: Responsive.font(context, 15),
+                      fontSize: Responsive.font(context, 16),
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary,
-                      height: 1.4,
+                      height: 1.45,
                     ),
                   ),
-                ),
-                SizedBox(height: Responsive.s(context, 20)),
-                ...List.generate(rawOptions.length, (optIdx) {
-                  final optText = rawOptions[optIdx].toString();
-                  final isSel = selectedOpt == optIdx;
-                  return Container(
-                    margin: EdgeInsets.only(bottom: Responsive.s(context, 10)),
-                    child: InkWell(
-                      onTap: () => vm.selectOption(vm.currentIndex, optIdx),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: EdgeInsets.all(Responsive.s(context, 14)),
-                        decoration: BoxDecoration(
-                          color: isSel
-                              ? AppColors.primary.withValues(alpha: 0.15)
-                              : AppColors.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isSel ? AppColors.primary : AppColors.border,
-                          ),
-                        ),
-                        child: Text(
-                          optText,
-                          style: TextStyle(
+                  SizedBox(height: Responsive.s(context, 18)),
+                  ...List.generate(rawOptions.length, (optIdx) {
+                    final optText = rawOptions[optIdx].toString();
+                    final isSel = selectedOpt == optIdx;
+                    return Container(
+                      margin: EdgeInsets.only(
+                        bottom: Responsive.s(context, 10),
+                      ),
+                      child: InkWell(
+                        onTap: () => vm.selectOption(vm.currentIndex, optIdx),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: EdgeInsets.all(Responsive.s(context, 14)),
+                          decoration: BoxDecoration(
                             color: isSel
-                                ? AppColors.textPrimary
-                                : AppColors.textBody,
-                            fontWeight: isSel
-                                ? FontWeight.bold
-                                : FontWeight.normal,
+                                ? AppColors.primary.withValues(alpha: 0.16)
+                                : AppColors.background,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isSel
+                                  ? AppColors.primaryDark
+                                  : AppColors.border,
+                              width: isSel ? 1.5 : 1,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                isSel
+                                    ? Icons.radio_button_checked
+                                    : Icons.radio_button_off,
+                                size: 20,
+                                color: isSel
+                                    ? AppColors.primaryDark
+                                    : AppColors.textHint,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  optText,
+                                  style: TextStyle(
+                                    color: isSel
+                                        ? AppColors.textPrimary
+                                        : AppColors.textBody,
+                                    fontWeight: isSel
+                                        ? FontWeight.w600
+                                        : FontWeight.normal,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    ),
-                  );
-                }),
-              ],
+                    );
+                  }),
+                ],
+              ),
             ),
           ),
         ),
         Container(
           padding: EdgeInsets.all(Responsive.s(context, 16)),
-          color: AppColors.surface,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            border: Border(top: BorderSide(color: AppColors.border)),
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               if (vm.currentIndex > 0)
-                OutlinedButton(
+                OutlinedButton.icon(
                   onPressed: () => vm.previousQuestion(),
-                  child: const Text(
+                  style: OutlinedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  label: const Text(
                     'Trước',
                     style: TextStyle(color: AppColors.textPrimary),
                   ),
@@ -476,27 +571,40 @@ class _DynamicSurveyScreenState extends State<DynamicSurveyScreen> {
               else
                 const SizedBox.shrink(),
               if (vm.currentIndex < vm.questions.length - 1)
-                ElevatedButton(
+                ElevatedButton.icon(
                   onPressed: () => vm.nextQuestion(),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.textPrimary,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
-                  child: const Text('Tiếp Theo'),
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  iconAlignment: IconAlignment.end,
+                  label: const Text(
+                    'Tiếp Theo',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 )
               else
-                ElevatedButton(
+                ElevatedButton.icon(
                   onPressed: selectedOpt != null
                       ? () => _submitSurvey(vm)
                       : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
-                  ),
-                  child: const Text(
-                    'HOÀN THÀNH',
-                    style: TextStyle(
-                      color: AppColors.onPrimary,
-                      fontWeight: FontWeight.bold,
+                    foregroundColor: AppColors.textPrimary,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
+                  ),
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: const Text(
+                    'HOÀN THÀNH',
+                    style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
             ],

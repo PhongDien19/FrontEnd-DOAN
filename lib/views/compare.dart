@@ -25,47 +25,74 @@ class _CompareScreenState extends State<CompareScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: AppColors.background,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textPrimary,
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: Text(
           'So Sánh Bài Test',
           style: TextStyle(
             fontSize: Responsive.font(context, 16),
             fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
           ),
         ),
       ),
-      body: Consumer<CompareViewModel>(
-        builder: (context, vm, _) {
-          if (vm.errorMessage != null) {
-            return Center(
-              child: Padding(
-                padding: EdgeInsets.all(Responsive.s(context, 24)),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      vm.errorMessage!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.error),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: Responsive.contentMaxWidth(context),
+            ),
+            child: Consumer<CompareViewModel>(
+              builder: (context, vm, _) {
+                if (vm.errorMessage != null) {
+                  return Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(Responsive.s(context, 24)),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            vm.errorMessage!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: AppColors.error),
+                          ),
+                          SizedBox(height: Responsive.s(context, 12)),
+                          ElevatedButton(
+                            onPressed: vm.prepare,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: AppColors.textPrimary,
+                            ),
+                            child: const Text('Thử lại'),
+                          ),
+                        ],
+                      ),
                     ),
-                    SizedBox(height: Responsive.s(context, 12)),
-                    ElevatedButton(
-                      onPressed: vm.prepare,
-                      child: const Text('Thử lại'),
+                  );
+                }
+                final c = vm.comparison;
+                if (vm.isPreparing || c == null) {
+                  return const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primaryDark,
                     ),
-                  ],
-                ),
-              ),
-            );
-          }
-          final c = vm.comparison;
-          if (vm.isPreparing || c == null) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.primaryDark),
-            );
-          }
-          return _buildBody(c);
-        },
+                  );
+                }
+                return _buildBody(c);
+              },
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -98,7 +125,7 @@ class _CompareScreenState extends State<CompareScreen> {
               ...c.changedMbtiDimensions.map(
                 (d) => _textRow(
                   d,
-                  '${c.before.mbtiChoices[d] ?? '–'} → ${c.after.mbtiChoices[d] ?? '–'}',
+                  '${c.before.mbtiChoices[d] ?? '–'} →${c.after.mbtiChoices[d] ?? '–'}',
                 ),
               ),
             ]),
@@ -113,8 +140,15 @@ class _CompareScreenState extends State<CompareScreen> {
 
   BoxDecoration _cardDecoration() => BoxDecoration(
     color: AppColors.surface,
-    borderRadius: BorderRadius.circular(14),
+    borderRadius: BorderRadius.circular(18),
     border: Border.all(color: AppColors.border),
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black.withValues(alpha: 0.03),
+        blurRadius: 10,
+        offset: const Offset(0, 4),
+      ),
+    ],
   );
 
   Widget _header(TestComparison c) {
@@ -126,21 +160,33 @@ class _CompareScreenState extends State<CompareScreen> {
         children: [
           Text(
             c.after.title,
+            textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.textPrimary,
               fontWeight: FontWeight.bold,
-              fontSize: Responsive.font(context, 14),
+              fontSize: Responsive.font(context, 15),
             ),
           ),
-          SizedBox(height: Responsive.s(context, 12)),
+          SizedBox(height: Responsive.s(context, 14)),
           Row(
             children: [
-              Expanded(child: _headerCol('Bài cũ', c.before)),
-              const Icon(
-                Icons.arrow_forward_rounded,
-                color: AppColors.primaryDark,
+              Expanded(child: _headerCol('Bài cũ', c.before, isAfter: false)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.primary.withValues(alpha: 0.18),
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: AppColors.primaryDark,
+                    size: 18,
+                  ),
+                ),
               ),
-              Expanded(child: _headerCol('Bài mới', c.after)),
+              Expanded(child: _headerCol('Bài mới', c.after, isAfter: true)),
             ],
           ),
         ],
@@ -148,36 +194,64 @@ class _CompareScreenState extends State<CompareScreen> {
     );
   }
 
-  Widget _headerCol(String label, TestResult t) {
-    return Column(
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: Responsive.font(context, 11),
-          ),
+  Widget _headerCol(String label, TestResult t, {required bool isAfter}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      decoration: BoxDecoration(
+        color: isAfter
+            ? AppColors.primary.withValues(alpha: 0.1)
+            : AppColors.background,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isAfter
+              ? AppColors.primary.withValues(alpha: 0.4)
+              : AppColors.border,
         ),
-        const SizedBox(height: 4),
-        Text(
-          t.createdAtLabel.isEmpty ? '–' : t.createdAtLabel,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-            fontSize: Responsive.font(context, 13),
-          ),
-        ),
-        if (t.fitLevel != null)
-          Text(
-            t.fitLevel!,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: Responsive.font(context, 11),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: isAfter
+                  ? AppColors.primary.withValues(alpha: 0.25)
+                  : AppColors.chip,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: isAfter
+                    ? AppColors.textPrimary
+                    : AppColors.textSecondary,
+                fontWeight: FontWeight.bold,
+                fontSize: Responsive.font(context, 10.5),
+              ),
             ),
           ),
-      ],
+          const SizedBox(height: 6),
+          Text(
+            t.createdAtLabel.isEmpty ? '–' : t.createdAtLabel,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.bold,
+              fontSize: Responsive.font(context, 12.5),
+            ),
+          ),
+          if (t.fitLevel != null) ...[
+            const SizedBox(height: 3),
+            Text(
+              t.fitLevel!,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: Responsive.font(context, 11),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -191,16 +265,41 @@ class _CompareScreenState extends State<CompareScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.bold,
-                fontSize: Responsive.font(context, 14),
-              ),
+            Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: Responsive.font(context, 14.5),
+                  ),
+                ),
+              ],
             ),
-            SizedBox(height: Responsive.s(context, 8)),
-            ...rows,
+            SizedBox(height: Responsive.s(context, 10)),
+            ...List.generate(rows.length, (i) {
+              return Column(
+                children: [
+                  rows[i],
+                  if (i < rows.length - 1)
+                    Divider(
+                      height: 8,
+                      thickness: 0.6,
+                      color: AppColors.border.withValues(alpha: 0.6),
+                    ),
+                ],
+              );
+            }),
           ],
         ),
       ),
@@ -209,7 +308,7 @@ class _CompareScreenState extends State<CompareScreen> {
 
   Widget _row(String label, List<Widget> trailing) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
           Expanded(
@@ -240,9 +339,10 @@ class _CompareScreenState extends State<CompareScreen> {
 
   Widget _metricRow(MetricDelta m) => _row(m.label, [
     Text(
-      '${_n(m.before)} → ${_n(m.after)}',
+      '${_n(m.before)} →${_n(m.after)}',
       style: TextStyle(
         color: AppColors.textPrimary,
+        fontWeight: FontWeight.w500,
         fontSize: Responsive.font(context, 13),
       ),
     ),
@@ -257,9 +357,10 @@ class _CompareScreenState extends State<CompareScreen> {
     }
     return _row(m.name, [
       Text(
-        '${_n(m.before)} → ${_n(m.after)}',
+        '${_n(m.before)} →${_n(m.after)}',
         style: TextStyle(
           color: AppColors.textPrimary,
+          fontWeight: FontWeight.w500,
           fontSize: Responsive.font(context, 13),
         ),
       ),
@@ -280,9 +381,9 @@ class _CompareScreenState extends State<CompareScreen> {
     return Container(
       constraints: const BoxConstraints(minWidth: 52),
       alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(

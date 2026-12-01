@@ -47,7 +47,6 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
     super.dispose();
   }
 
-  /// Nhắc nhẹ khi chưa đăng nhập. Trả về true nếu được phép bắt đầu làm bài.
   Future<bool> _confirmGuestStart() async {
     if (context.read<AuthProvider>().isAuthenticated || _guestReminderShown) {
       return true;
@@ -58,6 +57,7 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Đăng nhập để lưu kết quả?'),
         content: const Text(
           'Nếu chưa đăng nhập, kết quả bài đánh giá sẽ không được lưu vào '
@@ -72,6 +72,10 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
             ),
           ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.textPrimary,
+            ),
             onPressed: () => Navigator.pop(ctx, 'login'),
             child: const Text('Đăng nhập'),
           ),
@@ -79,7 +83,6 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
       ),
     );
 
-    // Bấm ra ngoài hộp thoại = hủy, chưa bắt đầu làm bài.
     if (!mounted || choice == null) return false;
 
     if (choice == 'login') {
@@ -88,11 +91,10 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
         MaterialPageRoute(builder: (_) => const LoginScreen()),
       );
       if (!mounted) return false;
-      // Đăng nhập xong thì tiếp tục luôn; nếu chưa thì để người dùng tự quyết.
       return context.read<AuthProvider>().isAuthenticated;
     }
 
-    _guestReminderShown = true; // chỉ nhắc một lần trong màn hình này
+    _guestReminderShown = true;
     return true;
   }
 
@@ -103,9 +105,9 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
       return;
     }
 
+    final auth = context.read<AuthProvider>();
     if (!await _confirmGuestStart()) return;
 
-    final auth = context.read<AuthProvider>();
     await vm.startAssessment(
       flow: _flow,
       audience: _audience,
@@ -153,8 +155,7 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
         return Scaffold(
           backgroundColor: AppColors.background,
           floatingActionButton: vm.step == 4
-              ? FloatingActionButton(
-                  tooltip: 'Chat với Cố vấn AI',
+              ? FloatingActionButton.extended(
                   onPressed: () => showResultChatSheet(
                     context,
                     vm.result?['recommendedMajors'] is List
@@ -163,10 +164,17 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
                   ),
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.textPrimary,
-                  child: const Icon(Icons.chat_bubble_rounded),
+                  icon: const Icon(Icons.chat_bubble_rounded),
+                  label: const Text(
+                    'Hỏi Cố vấn AI',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 )
               : null,
           appBar: AppBar(
+            backgroundColor: AppColors.background,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
             title: Text(
               vm.step == 4 ? 'Kết quả hướng nghiệp' : 'Đánh giá hướng nghiệp',
               style: TextStyle(
@@ -176,7 +184,10 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
               ),
             ),
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded),
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: AppColors.textPrimary,
+              ),
               onPressed: () {
                 if (vm.step == 0 || vm.step == 4) {
                   Navigator.pop(context);
@@ -241,12 +252,19 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.cloud_off_rounded,
-              color: AppColors.warning,
-              size: 44,
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.warning.withValues(alpha: 0.14),
+              ),
+              child: const Icon(
+                Icons.cloud_off_rounded,
+                color: AppColors.warning,
+                size: 42,
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Text(
               vm.errorMessage ?? 'Không thể tải dữ liệu đánh giá.',
               textAlign: TextAlign.center,
@@ -260,6 +278,7 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
                 label: const Text('Thử lại'),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.textPrimary,
                 ),
               )
             else
@@ -287,45 +306,62 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
               'Câu hỏi được lấy từ ngân hàng đánh giá của hệ thống. Kết quả sẽ tổng hợp mức độ phù hợp và ngành học gợi ý.',
             ),
             SizedBox(height: Responsive.s(context, 20)),
-            _fieldLabel('Đối tượng'),
-            DropdownButtonFormField<String>(
-              initialValue: _audience,
-              dropdownColor: AppColors.surface,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: _inputDecoration('Chọn đối tượng'),
-              items: const [
-                DropdownMenuItem(
-                  value: 'student',
-                  child: Text('Học sinh THPT'),
-                ),
-                DropdownMenuItem(
-                  value: 'freshman',
-                  child: Text('Sinh viên năm nhất'),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => _audience = value);
-              },
+            Container(
+              padding: EdgeInsets.all(Responsive.s(context, 16)),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _fieldLabel('Đối tượng'),
+                  DropdownButtonFormField<String>(
+                    initialValue: _audience,
+                    dropdownColor: AppColors.surface,
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: _inputDecoration('Chọn đối tượng'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'student',
+                        child: Text('Học sinh THPT'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'freshman',
+                        child: Text('Sinh viên năm nhất'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) setState(() => _audience = value);
+                    },
+                  ),
+                  SizedBox(height: Responsive.s(context, 16)),
+                  _fieldLabel('Khu vực mong muốn học tập'),
+                  DropdownButtonFormField<String>(
+                    initialValue: _preferredRegion,
+                    dropdownColor: AppColors.surface,
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: _inputDecoration('Chọn khu vực'),
+                    validator: (value) => value == null
+                        ? 'Vui lòng chọn khu vực mong muốn.'
+                        : null,
+                    items: const [
+                      DropdownMenuItem(value: 'Bac', child: Text('Miền Bắc')),
+                      DropdownMenuItem(
+                        value: 'Trung',
+                        child: Text('Miền Trung'),
+                      ),
+                      DropdownMenuItem(value: 'Nam', child: Text('Miền Nam')),
+                    ],
+                    onChanged: (value) {
+                      setState(() => _preferredRegion = value);
+                    },
+                  ),
+                ],
+              ),
             ),
-            SizedBox(height: Responsive.s(context, 18)),
-            _fieldLabel('Khu vực mong muốn học tập'),
-            DropdownButtonFormField<String>(
-              initialValue: _preferredRegion,
-              dropdownColor: AppColors.surface,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: _inputDecoration('Chọn khu vực'),
-              validator: (value) =>
-                  value == null ? 'Vui lòng chọn khu vực mong muốn.' : null,
-              items: const [
-                DropdownMenuItem(value: 'Bac', child: Text('Miền Bắc')),
-                DropdownMenuItem(value: 'Trung', child: Text('Miền Trung')),
-                DropdownMenuItem(value: 'Nam', child: Text('Miền Nam')),
-              ],
-              onChanged: (value) {
-                setState(() => _preferredRegion = value);
-              },
-            ),
-            SizedBox(height: Responsive.s(context, 18)),
+            SizedBox(height: Responsive.s(context, 20)),
             _fieldLabel('Mục tiêu đánh giá'),
             _buildFlowChoice(
               title: 'Khám phá ngành phù hợp',
@@ -342,80 +378,99 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
             ),
             if (_flow == 'flow_b') ...[
               SizedBox(height: Responsive.s(context, 16)),
-              _fieldLabel('Ngành muốn đánh giá'),
-              if (vm.isLoadingMajors)
-                const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  ),
-                )
-              else if (vm.majors.isEmpty)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Container(
+                padding: EdgeInsets.all(Responsive.s(context, 16)),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      vm.majorsError ?? 'Chưa có dữ liệu ngành.',
-                      style: const TextStyle(color: AppColors.error),
-                    ),
-                    TextButton(
-                      onPressed: vm.loadMajors,
-                      child: const Text('Thử tải lại'),
-                    ),
-                  ],
-                )
-              else
-                DropdownButtonFormField<String>(
-                  initialValue:
-                      vm.majors.any(
-                        (major) => major['id']?.toString() == _targetMajorId,
-                      )
-                      ? _targetMajorId
-                      : null,
-                  dropdownColor: AppColors.surface,
-                  style: const TextStyle(color: AppColors.textPrimary),
-                  decoration: _inputDecoration('Chọn ngành'),
-                  items: vm.majors
-                      .map<DropdownMenuItem<String>>(
-                        (major) => DropdownMenuItem(
-                          value: major['id']?.toString(),
-                          child: Text(
-                            major['name']?.toString() ?? 'Ngành chưa có tên',
-                            overflow: TextOverflow.ellipsis,
+                    _fieldLabel('Ngành muốn đánh giá'),
+                    if (vm.isLoadingMajors)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.primary,
                           ),
                         ),
                       )
-                      .toList(),
-                  onChanged: (value) {
-                    setState(() => _targetMajorId = value);
-                  },
-                ),
-              SizedBox(height: Responsive.s(context, 16)),
-              _fieldLabel('Mức độ chắc chắn (1–10)'),
-              DropdownButtonFormField<int>(
-                initialValue: _certaintyLevel,
-                dropdownColor: AppColors.surface,
-                style: const TextStyle(color: AppColors.textPrimary),
-                decoration: _inputDecoration('Mức độ chắc chắn'),
-                items: List.generate(
-                  10,
-                  (index) => DropdownMenuItem(
-                    value: index + 1,
-                    child: Text('${index + 1}'),
-                  ),
-                ),
-                onChanged: (value) {
-                  if (value != null) setState(() => _certaintyLevel = value);
-                },
-              ),
-              SizedBox(height: Responsive.s(context, 16)),
-              _fieldLabel('Lý do chọn ngành (không bắt buộc)'),
-              TextFormField(
-                controller: _targetReasonController,
-                maxLines: 3,
-                style: const TextStyle(color: AppColors.textPrimary),
-                decoration: _inputDecoration(
-                  'Điều gì khiến bạn quan tâm ngành này?',
+                    else if (vm.majors.isEmpty)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            vm.majorsError ?? 'Chưa có dữ liệu ngành.',
+                            style: const TextStyle(color: AppColors.error),
+                          ),
+                          TextButton(
+                            onPressed: vm.loadMajors,
+                            child: const Text('Thử tải lại'),
+                          ),
+                        ],
+                      )
+                    else
+                      DropdownButtonFormField<String>(
+                        initialValue:
+                            vm.majors.any(
+                              (major) =>
+                                  major['id']?.toString() == _targetMajorId,
+                            )
+                            ? _targetMajorId
+                            : null,
+                        dropdownColor: AppColors.surface,
+                        style: const TextStyle(color: AppColors.textPrimary),
+                        decoration: _inputDecoration('Chọn ngành'),
+                        items: vm.majors
+                            .map<DropdownMenuItem<String>>(
+                              (major) => DropdownMenuItem(
+                                value: major['id']?.toString(),
+                                child: Text(
+                                  major['name']?.toString() ??
+                                      'Ngành chưa có tên',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          setState(() => _targetMajorId = value);
+                        },
+                      ),
+                    SizedBox(height: Responsive.s(context, 16)),
+                    _fieldLabel('Mức độ chắc chắn (1–10)'),
+                    DropdownButtonFormField<int>(
+                      initialValue: _certaintyLevel,
+                      dropdownColor: AppColors.surface,
+                      style: const TextStyle(color: AppColors.textPrimary),
+                      decoration: _inputDecoration('Mức độ chắc chắn'),
+                      items: List.generate(
+                        10,
+                        (index) => DropdownMenuItem(
+                          value: index + 1,
+                          child: Text('${index + 1}'),
+                        ),
+                      ),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _certaintyLevel = value);
+                        }
+                      },
+                    ),
+                    SizedBox(height: Responsive.s(context, 16)),
+                    _fieldLabel('Lý do chọn ngành (không bắt buộc)'),
+                    TextFormField(
+                      controller: _targetReasonController,
+                      maxLines: 3,
+                      style: const TextStyle(color: AppColors.textPrimary),
+                      decoration: _inputDecoration(
+                        'Điều gì khiến bạn quan tâm ngành này?',
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -425,11 +480,17 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
                   ? null
                   : () => _startAssessment(vm),
               icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('Bắt đầu đánh giá'),
+              label: const Text(
+                'Bắt đầu đánh giá',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              ),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: AppColors.textPrimary,
-                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 16),
               ),
             ),
           ],
@@ -447,24 +508,33 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
     final selected = _flow == value;
     return InkWell(
       onTap: () => setState(() => _flow = value),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
+          color: selected
+              ? AppColors.primary.withValues(alpha: 0.12)
+              : AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.border,
+            color: selected ? AppColors.primaryDark : AppColors.border,
+            width: selected ? 1.6 : 1,
           ),
         ),
         child: Row(
           children: [
-            Icon(
-              selected ? Icons.radio_button_checked : Icons.radio_button_off,
-              color: selected ? AppColors.primaryDark : AppColors.textHint,
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: (selected ? AppColors.primaryDark : AppColors.success)
+                    .withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                icon,
+                color: selected ? AppColors.primaryDark : AppColors.success,
+              ),
             ),
-            const SizedBox(width: 12),
-            Icon(icon, color: AppColors.success),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -477,7 +547,7 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
                     description,
                     style: const TextStyle(
@@ -487,6 +557,10 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
                   ),
                 ],
               ),
+            ),
+            Icon(
+              selected ? Icons.radio_button_checked : Icons.radio_button_off,
+              color: selected ? AppColors.primaryDark : AppColors.textHint,
             ),
           ],
         ),
@@ -505,34 +579,60 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            _sectionTitle(vm.section),
-            style: const TextStyle(
-              color: AppColors.success,
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.success.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  _sectionTitle(vm.section),
+                  style: const TextStyle(
+                    color: AppColors.success,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Text(
+                'Câu ${vm.currentQuestionIndex + 1} / ${vm.questions.length}',
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
-          LinearProgressIndicator(
-            value: progress,
-            backgroundColor: AppColors.chip,
-            color: AppColors.primary,
-            minHeight: 7,
+          ClipRRect(
             borderRadius: BorderRadius.circular(8),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Câu ${vm.currentQuestionIndex + 1} / ${vm.questions.length}',
-            style: const TextStyle(color: AppColors.textSecondary),
+            child: LinearProgressIndicator(
+              value: progress,
+              backgroundColor: AppColors.chip,
+              color: AppColors.primary,
+              minHeight: 8,
+            ),
           ),
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: AppColors.border),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.035),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -543,9 +643,9 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
                       'Câu hỏi',
                   style: const TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 18,
+                    fontSize: 17.5,
                     height: 1.45,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -553,14 +653,23 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
           Row(
             children: [
               OutlinedButton.icon(
                 onPressed: vm.currentQuestionIndex == 0
                     ? null
                     : vm.goToPreviousQuestion,
-                icon: const Icon(Icons.arrow_back_rounded),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 13,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(Icons.arrow_back_rounded, size: 18),
                 label: const Text('Quay lại'),
               ),
               const Spacer(),
@@ -569,10 +678,21 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
                   onPressed: vm.hasAnsweredCurrentQuestion
                       ? vm.goToNextQuestion
                       : null,
-                  icon: const Icon(Icons.arrow_forward_rounded),
-                  label: const Text('Tiếp tục'),
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  label: const Text(
+                    'Tiếp tục',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.textPrimary,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 13,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 )
               else
@@ -580,10 +700,21 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
                   onPressed: vm.allQuestionsAnswered
                       ? () => _submitSection(vm)
                       : null,
-                  icon: const Icon(Icons.check_rounded),
-                  label: const Text('Hoàn thành phần'),
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: const Text(
+                    'Hoàn thành phần',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.textPrimary,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 13,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
             ],
@@ -700,20 +831,21 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
         width: compact ? null : double.infinity,
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 8 : 14,
-          vertical: compact ? 14 : 16,
+          vertical: compact ? 14 : 15,
         ),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.primary.withValues(alpha: 0.18)
-              : AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+              ? AppColors.primary.withValues(alpha: 0.16)
+              : AppColors.background,
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.border,
+            color: selected ? AppColors.primaryDark : AppColors.border,
+            width: selected ? 1.5 : 1,
           ),
         ),
         child: Row(
@@ -724,7 +856,7 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
             if (!compact)
               Icon(
                 selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                color: selected ? AppColors.success : AppColors.textHint,
+                color: selected ? AppColors.primaryDark : AppColors.textHint,
                 size: 20,
               ),
             if (!compact) const SizedBox(width: 10),
@@ -779,10 +911,20 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
           if (score != null) ...[
             const SizedBox(height: 16),
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.success.withValues(alpha: 0.14),
+                    AppColors.surface,
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: AppColors.success.withValues(alpha: 0.35),
+                ),
               ),
               child: Column(
                 children: [
@@ -790,13 +932,17 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
                     '$score%',
                     style: const TextStyle(
                       color: AppColors.success,
-                      fontSize: 36,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 40,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
+                  const SizedBox(height: 2),
                   const Text(
                     'Mức độ phù hợp tổng thể',
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ],
               ),
@@ -812,12 +958,19 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
                   ? major['suggestedSchools'] as List
                   : <dynamic>[];
               return Container(
-                margin: const EdgeInsets.only(bottom: 10),
+                margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.border),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -832,21 +985,33 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
                             style: const TextStyle(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.bold,
+                              fontSize: 15,
                             ),
                           ),
                         ),
                         if (major['fitScore'] != null)
-                          Text(
-                            '${major['fitScore']}%',
-                            style: const TextStyle(
-                              color: AppColors.success,
-                              fontWeight: FontWeight.bold,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.success.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '${major['fitScore']}%',
+                              style: const TextStyle(
+                                color: AppColors.success,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12.5,
+                              ),
                             ),
                           ),
                       ],
                     ),
                     if (schools.isNotEmpty) ...[
-                      const SizedBox(height: 8),
+                      const Divider(height: 20),
                       const Text(
                         'Trường và điểm chuẩn tham khảo',
                         style: TextStyle(
@@ -856,7 +1021,10 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      ...schools.take(3).whereType<Map>().map(_suggestedSchool),
+                      ...schools
+                          .take(3)
+                          .whereType<Map>()
+                          .map((s) => _suggestedSchool(s)),
                     ],
                     _buildMajorDetails(major),
                   ],
@@ -865,79 +1033,115 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
             }),
           ],
           if (strengths.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             _fieldLabel('Điểm mạnh'),
             ...strengths.map(_bulletItem),
           ],
           if (improvements.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             _fieldLabel('Có thể phát triển'),
             ...improvements.map(_bulletItem),
           ],
           if (result['actionRecommendation'] != null) ...[
             const SizedBox(height: 16),
             _fieldLabel('Định hướng tiếp theo'),
-            Text(
-              result['actionRecommendation'].toString(),
-              style: const TextStyle(color: AppColors.textBody, height: 1.5),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Text(
+                result['actionRecommendation'].toString(),
+                style: const TextStyle(color: AppColors.textBody, height: 1.5),
+              ),
             ),
           ],
-          const SizedBox(height: 18),
-          _fieldLabel('Bạn có tin tưởng kết quả này không?'),
-          Row(
-            children: List.generate(
-              5,
-              (index) => IconButton(
-                onPressed: vm.trustSubmitted
-                    ? null
-                    : () => setState(() => _trustScore = index + 1),
-                icon: Icon(
-                  index < _trustScore ? Icons.star_rounded : Icons.star_border,
-                  color: AppColors.warning,
-                  size: 30,
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _fieldLabel('Bạn có tin tưởng kết quả này không?'),
+                Row(
+                  children: List.generate(
+                    5,
+                    (index) => IconButton(
+                      onPressed: vm.trustSubmitted
+                          ? null
+                          : () => setState(() => _trustScore = index + 1),
+                      icon: Icon(
+                        index < _trustScore
+                            ? Icons.star_rounded
+                            : Icons.star_border,
+                        color: AppColors.warning,
+                        size: 30,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                TextFormField(
+                  controller: _trustFeedbackController,
+                  enabled: !vm.trustSubmitted && !vm.isSubmittingTrust,
+                  maxLines: 2,
+                  style: const TextStyle(color: AppColors.textPrimary),
+                  decoration: _inputDecoration('Góp ý thêm (không bắt buộc)'),
+                ),
+                const SizedBox(height: 10),
+                if (vm.trustSubmitted)
+                  Text(
+                    vm.trustAction ?? 'Cảm ơn bạn đã gửi phản hồi.',
+                    style: const TextStyle(
+                      color: AppColors.success,
+                      height: 1.4,
+                    ),
+                  )
+                else
+                  OutlinedButton.icon(
+                    onPressed: vm.isSubmittingTrust
+                        ? null
+                        : () async {
+                            final submitted = await vm.submitTrustFeedback(
+                              trustScore: _trustScore,
+                              feedbackText: _trustFeedbackController.text
+                                  .trim(),
+                              onError: _showMessage,
+                            );
+                            if (submitted) {
+                              _showMessage('Đã ghi nhận phản hồi của bạn.');
+                            }
+                          },
+                    icon: const Icon(Icons.rate_review_outlined),
+                    label: Text(
+                      vm.isSubmittingTrust
+                          ? 'Đang gửi...'
+                          : 'Gửi đánh giá kết quả',
+                    ),
+                  ),
+              ],
             ),
           ),
-          TextFormField(
-            controller: _trustFeedbackController,
-            enabled: !vm.trustSubmitted && !vm.isSubmittingTrust,
-            maxLines: 2,
-            style: const TextStyle(color: AppColors.textPrimary),
-            decoration: _inputDecoration('Góp ý thêm (không bắt buộc)'),
-          ),
-          const SizedBox(height: 10),
-          if (vm.trustSubmitted)
-            Text(
-              vm.trustAction ?? 'Cảm ơn bạn đã gửi phản hồi.',
-              style: const TextStyle(color: AppColors.success, height: 1.4),
-            )
-          else
-            OutlinedButton.icon(
-              onPressed: vm.isSubmittingTrust
-                  ? null
-                  : () async {
-                      final submitted = await vm.submitTrustFeedback(
-                        trustScore: _trustScore,
-                        feedbackText: _trustFeedbackController.text.trim(),
-                        onError: _showMessage,
-                      );
-                      if (submitted) {
-                        _showMessage('Đã ghi nhận phản hồi của bạn.');
-                      }
-                    },
-              icon: const Icon(Icons.rate_review_outlined),
-              label: Text(
-                vm.isSubmittingTrust ? 'Đang gửi...' : 'Gửi đánh giá kết quả',
-              ),
-            ),
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.home_rounded),
-            label: const Text('Về trang chủ'),
+            label: const Text(
+              'Về trang chủ',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.textPrimary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
               padding: const EdgeInsets.symmetric(vertical: 15),
             ),
           ),
@@ -1061,7 +1265,7 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(color: AppColors.textBody),
+              style: const TextStyle(color: AppColors.textBody, height: 1.4),
             ),
           ),
         ],
@@ -1073,14 +1277,28 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(
+          colors: [
+            AppColors.primary.withValues(alpha: 0.16),
+            AppColors.surface,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: AppColors.primaryDark, size: 28),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: AppColors.primaryDark, size: 24),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1091,14 +1309,15 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
                   style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.bold,
+                    fontSize: 15,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
                 Text(
                   description,
                   style: const TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 12,
+                    fontSize: 12.5,
                     height: 1.4,
                   ),
                 ),
@@ -1126,16 +1345,21 @@ class _AssessmentFlowScreenState extends State<AssessmentFlowScreen> {
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: AppColors.textSecondary),
+      hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
       filled: true,
-      fillColor: AppColors.surface,
+      fillColor: AppColors.background,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
+        borderSide: BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.primary),
+        borderSide: const BorderSide(color: AppColors.primaryDark, width: 1.5),
       ),
     );
   }

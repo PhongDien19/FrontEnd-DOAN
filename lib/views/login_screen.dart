@@ -73,6 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
           backgroundColor: AppColors.background,
           appBar: AppBar(
             backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
             elevation: 0,
             leading: Navigator.canPop(context)
                 ? IconButton(
@@ -99,22 +100,25 @@ class _LoginScreenState extends State<LoginScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Container(
-                        padding: EdgeInsets.all(Responsive.s(context, 16)),
+                        padding: EdgeInsets.all(Responsive.s(context, 18)),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: const Color(
-                            0xFF6C63FF,
-                          ).withValues(alpha: 0.15),
+                          color: AppColors.primary.withValues(alpha: 0.18),
                           border: Border.all(
-                            color: const Color(
-                              0xFF6C63FF,
-                            ).withValues(alpha: 0.3),
+                            color: AppColors.primary.withValues(alpha: 0.45),
                             width: 2,
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.2),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
                         ),
                         child: Icon(
                           Icons.psychology_rounded,
-                          size: Responsive.s(context, 48),
+                          size: Responsive.s(context, 46),
                           color: AppColors.primaryDark,
                         ),
                       ),
@@ -122,13 +126,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       Text(
                         'Hướng Nghiệp AI',
                         style: TextStyle(
-                          fontSize: Responsive.font(context, 26),
-                          fontWeight: FontWeight.bold,
+                          fontSize: Responsive.font(context, 25),
+                          fontWeight: FontWeight.w800,
                           color: AppColors.textPrimary,
-                          letterSpacing: 0.5,
+                          letterSpacing: -0.3,
                         ),
                       ),
-                      SizedBox(height: Responsive.s(context, 8)),
+                      SizedBox(height: Responsive.s(context, 6)),
                       Text(
                         vm.isLoginMode
                             ? 'Đăng nhập để khám phá lộ trình phát triển bản thân'
@@ -139,18 +143,18 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: AppColors.textSecondary,
                         ),
                       ),
-                      SizedBox(height: Responsive.s(context, 32)),
+                      SizedBox(height: Responsive.s(context, 28)),
                       Container(
-                        padding: EdgeInsets.all(Responsive.s(context, 24)),
+                        padding: EdgeInsets.all(Responsive.s(context, 22)),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(22),
                           border: Border.all(color: AppColors.border),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 20,
-                              offset: const Offset(0, 10),
+                              color: Colors.black.withValues(alpha: 0.05),
+                              blurRadius: 18,
+                              offset: const Offset(0, 8),
                             ),
                           ],
                         ),
@@ -174,28 +178,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   style: const TextStyle(
                                     color: AppColors.textPrimary,
                                   ),
-                                  decoration: InputDecoration(
-                                    labelText: 'Họ và tên',
-                                    labelStyle: const TextStyle(
-                                      color: AppColors.textSecondary,
-                                    ),
-                                    prefixIcon: const Icon(
-                                      Icons.person_outline_rounded,
-                                      color: AppColors.primaryDark,
-                                    ),
-                                    filled: true,
-                                    fillColor: AppColors.background,
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: BorderSide.none,
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: const BorderSide(
-                                        color: AppColors.primary,
-                                        width: 1.5,
-                                      ),
-                                    ),
+                                  decoration: _inputDecoration(
+                                    label: 'Họ và tên',
+                                    icon: Icons.person_outline_rounded,
                                   ),
                                   validator: (value) {
                                     if (!vm.isLoginMode &&
@@ -214,28 +199,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 style: const TextStyle(
                                   color: AppColors.textPrimary,
                                 ),
-                                decoration: InputDecoration(
-                                  labelText: 'Email',
-                                  labelStyle: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                  prefixIcon: const Icon(
-                                    Icons.email_outlined,
-                                    color: AppColors.primaryDark,
-                                  ),
-                                  filled: true,
-                                  fillColor: AppColors.background,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.primary,
-                                      width: 1.5,
-                                    ),
-                                  ),
+                                decoration: _inputDecoration(
+                                  label: 'Email',
+                                  icon: Icons.email_outlined,
                                 ),
                                 validator: (value) {
                                   if (value == null || value.trim().isEmpty) {
@@ -257,15 +223,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 style: const TextStyle(
                                   color: AppColors.textPrimary,
                                 ),
-                                decoration: InputDecoration(
-                                  labelText: 'Mật khẩu',
-                                  labelStyle: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                  prefixIcon: const Icon(
-                                    Icons.lock_outline_rounded,
-                                    color: AppColors.primaryDark,
-                                  ),
+                                decoration: _inputDecoration(
+                                  label: 'Mật khẩu',
+                                  icon: Icons.lock_outline_rounded,
                                   suffixIcon: IconButton(
                                     icon: Icon(
                                       vm.obscurePassword
@@ -275,19 +235,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                     onPressed: () =>
                                         vm.togglePasswordVisibility(),
-                                  ),
-                                  filled: true,
-                                  fillColor: AppColors.background,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.primary,
-                                      width: 1.5,
-                                    ),
                                   ),
                                 ),
                                 validator: (value) {
@@ -302,7 +249,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               SizedBox(height: Responsive.s(context, 24)),
                               SizedBox(
-                                height: Responsive.s(context, 48),
+                                height: Responsive.s(context, 50),
                                 child: ElevatedButton(
                                   onPressed: vm.isLoading
                                       ? null
@@ -311,7 +258,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     backgroundColor: AppColors.primary,
                                     foregroundColor: AppColors.textPrimary,
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(14),
                                     ),
                                     elevation: 0,
                                   ),
@@ -370,7 +317,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: TextStyle(
                                 fontSize: Responsive.font(context, 13),
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
+                                color: AppColors.primaryDark,
                               ),
                             ),
                           ),
@@ -384,6 +331,33 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       },
+    );
+  }
+
+  InputDecoration _inputDecoration({
+    required String label,
+    required IconData icon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+      prefixIcon: Icon(icon, color: AppColors.primaryDark, size: 20),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: AppColors.background,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.primaryDark, width: 1.5),
+      ),
     );
   }
 }

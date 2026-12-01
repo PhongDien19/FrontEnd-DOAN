@@ -9,7 +9,6 @@ import '../utils/responsive.dart';
 import '../utils/result_chat_sheet.dart';
 import '../widgets/result_conclusion_card.dart';
 
-/// Xem lại kết quả một bài đánh giá đã làm (mở từ màn hình Lịch sử) và xuất PDF.
 class AssessmentResultScreen extends StatefulWidget {
   final String assessmentId;
   final String title;
@@ -63,7 +62,6 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
     });
   }
 
-  /// Server có thể trả { success, data: {...} } hoặc { success, result: {...} }.
   Map<String, dynamic> _unwrapResult(Map<String, dynamic> res) {
     var current = res;
     for (var i = 0; i < 2; i++) {
@@ -121,8 +119,7 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
       backgroundColor: AppColors.background,
       floatingActionButton: _result == null
           ? null
-          : FloatingActionButton(
-              tooltip: 'Chat với Cố vấn AI',
+          : FloatingActionButton.extended(
               onPressed: () => showResultChatSheet(
                 context,
                 _result!['recommendedMajors'] is List
@@ -131,9 +128,15 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
               ),
               backgroundColor: AppColors.primary,
               foregroundColor: AppColors.textPrimary,
-              child: const Icon(Icons.chat_bubble_rounded),
+              icon: const Icon(Icons.chat_bubble_rounded),
+              label: const Text(
+                'Hỏi Cố vấn AI',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
       appBar: AppBar(
+        backgroundColor: AppColors.background,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: Text(
           widget.title,
@@ -144,7 +147,10 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
           ),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textPrimary,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
@@ -215,8 +221,6 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
     return _buildResult(_result ?? <String, dynamic>{});
   }
 
-  // ---------- Nội dung kết quả (chỉ đọc) ----------
-
   Widget _buildResult(Map<String, dynamic> result) {
     final majors = result['recommendedMajors'] is List
         ? result['recommendedMajors'] as List
@@ -228,9 +232,9 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         Responsive.s(context, 20),
+        Responsive.s(context, 16),
         Responsive.s(context, 20),
-        Responsive.s(context, 20),
-        Responsive.s(context, 88),
+        Responsive.s(context, 92),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -238,25 +242,46 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
           if (widget.dateLabel.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                'Thời gian làm bài: ${widget.dateLabel}',
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.access_time_rounded,
+                    size: 14,
+                    color: AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Thời gian làm bài: ${widget.dateLabel}',
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
               ),
             ),
           _card(
             child: Row(
               children: [
-                const Icon(Icons.verified_rounded, color: AppColors.success),
-                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.success.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.verified_rounded,
+                    color: AppColors.success,
+                  ),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     result['fitLevel']?.toString() ?? 'Đã hoàn thành đánh giá',
                     style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.bold,
+                      fontSize: 15,
                     ),
                   ),
                 ),
@@ -265,20 +290,40 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
           ),
           if (score != null) ...[
             const SizedBox(height: 14),
-            _card(
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.success.withValues(alpha: 0.14),
+                    AppColors.surface,
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: AppColors.success.withValues(alpha: 0.35),
+                ),
+              ),
               child: Column(
                 children: [
                   Text(
                     '${_fmt(score)}%',
                     style: const TextStyle(
                       color: AppColors.success,
-                      fontSize: 36,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 40,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
+                  const SizedBox(height: 2),
                   const Text(
                     'Mức độ phù hợp tổng thể',
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ],
               ),
@@ -293,31 +338,39 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
                 .map((m) => m is Map ? _majorCard(m) : const SizedBox()),
           ],
           if (strengths.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             _label('Điểm mạnh'),
             ...strengths.map(_bullet),
           ],
           if (improvements.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             _label('Có thể phát triển'),
             ...improvements.map(_bullet),
           ],
           if (result['actionRecommendation'] != null) ...[
             const SizedBox(height: 16),
             _label('Định hướng tiếp theo'),
-            Text(
-              result['actionRecommendation'].toString(),
-              style: const TextStyle(color: AppColors.textBody, height: 1.5),
+            _card(
+              child: Text(
+                result['actionRecommendation'].toString(),
+                style: const TextStyle(color: AppColors.textBody, height: 1.5),
+              ),
             ),
           ],
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed: _exporting ? null : _exportPdf,
             icon: const Icon(Icons.picture_as_pdf_rounded),
-            label: Text(_exporting ? 'Đang tạo PDF...' : 'Xuất file PDF'),
+            label: Text(
+              _exporting ? 'Đang tạo PDF...' : 'Xuất file PDF',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primary,
               foregroundColor: AppColors.textPrimary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
               padding: const EdgeInsets.symmetric(vertical: 15),
             ),
           ),
@@ -329,19 +382,26 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
 
   Widget _majorCard(Map major) {
     final schools = major['suggestedSchools'] is List
-        ? (major['suggestedSchools'] as List).whereType<Map>().take(3).toList()
-        : <Map>[];
+        ? (major['suggestedSchools'] as List).whereType().take(3).toList()
+        : [];
     final careerPaths = _strList(major['careerPaths']);
     final related = _strList(major['relatedMajors']);
     const detailStyle = TextStyle(color: AppColors.textSecondary, fontSize: 12);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,15 +416,27 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
                   style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.bold,
+                    fontSize: 15,
                   ),
                 ),
               ),
               if (major['fitScore'] != null)
-                Text(
-                  '${_fmt(major['fitScore'])}%',
-                  style: const TextStyle(
-                    color: AppColors.success,
-                    fontWeight: FontWeight.bold,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.success.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${_fmt(major['fitScore'])}%',
+                    style: const TextStyle(
+                      color: AppColors.success,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12.5,
+                    ),
                   ),
                 ),
             ],
@@ -378,19 +450,23 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text(
-                    'Trường và điểm chuẩn tham khảo',
-                    style: detailStyle,
+                const Divider(height: 20),
+                const Text(
+                  'Trường và điểm chuẩn tham khảo',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                ...schools.map(_suggestedSchool),
+                ...schools.map(
+                  (s) => _suggestedSchool(Map<String, dynamic>.from(s as Map)),
+                ),
               ],
             ),
           if (careerPaths.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.only(top: 8),
               child: Text(
                 'Vị trí nghề nghiệp: ${careerPaths.join(', ')}',
                 style: detailStyle,
@@ -453,8 +529,6 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
     );
   }
 
-  // ---------- thành phần nhỏ ----------
-
   Widget _card({required Widget child}) {
     return Container(
       width: double.infinity,
@@ -471,13 +545,26 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
   Widget _label(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.bold,
-          fontSize: 15,
-        ),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 16,
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            text,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -489,8 +576,12 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Padding(
-            padding: EdgeInsets.only(top: 6),
-            child: Icon(Icons.circle, size: 6, color: AppColors.primaryDark),
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(
+              Icons.check_circle_rounded,
+              size: 16,
+              color: AppColors.success,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -508,8 +599,9 @@ class _AssessmentResultScreenState extends State<AssessmentResultScreen> {
       v is List ? v.map((e) => e.toString()).toList() : <String>[];
 
   String _fmt(dynamic v) {
-    if (v is num)
+    if (v is num) {
       return v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
+    }
     return v.toString();
   }
 }

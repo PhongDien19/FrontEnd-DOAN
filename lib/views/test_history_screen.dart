@@ -24,7 +24,7 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final auth = Provider.of<AuthProvider>(context, listen: false);
-      context.read<CompareViewModel>().clear(); // bỏ lựa chọn cũ nếu còn
+      context.read<CompareViewModel>().clear();
       context.read<TestHistoryViewModel>().fetchHistory(auth);
     });
   }
@@ -39,11 +39,12 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
     if (reason != null) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(reason)));
+        ..showSnackBar(
+          SnackBar(content: Text(reason), behavior: SnackBarBehavior.floating),
+        );
     }
   }
 
-  /// Mở màn hình xem lại kết quả của bài đã hoàn thành.
   void _openResult(TestResult test, String? assessmentId) {
     String? problem;
     if (!test.isCompleted) {
@@ -54,7 +55,9 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
     if (problem != null) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(problem)));
+        ..showSnackBar(
+          SnackBar(content: Text(problem), behavior: SnackBarBehavior.floating),
+        );
       return;
     }
     Navigator.push(
@@ -72,25 +75,55 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: AppColors.background,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         title: Text(
           _selecting ? 'Chọn 2 bài để so sánh' : 'Lịch Sử Đánh Giá',
           style: TextStyle(
             fontSize: Responsive.font(context, 16),
             fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
           ),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textPrimary,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-          IconButton(
-            tooltip: _selecting ? 'Hủy chọn' : 'So sánh bài test',
-            icon: Icon(
-              _selecting ? Icons.close_rounded : Icons.compare_arrows_rounded,
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: TextButton.icon(
+              onPressed: _toggleSelecting,
+              style: TextButton.styleFrom(
+                backgroundColor: _selecting
+                    ? AppColors.error.withValues(alpha: 0.12)
+                    : AppColors.primary.withValues(alpha: 0.16),
+                foregroundColor: _selecting
+                    ? AppColors.error
+                    : AppColors.textPrimary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+              icon: Icon(
+                _selecting ? Icons.close_rounded : Icons.compare_arrows_rounded,
+                size: 18,
+              ),
+              label: Text(
+                _selecting ? 'Hủy' : 'So sánh',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
-            onPressed: _toggleSelecting,
           ),
         ],
       ),
@@ -113,27 +146,53 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
           }
 
           if (vm.historyList.isEmpty) {
-            return const Center(
-              child: Text(
-                'Bạn chưa thực hiện bài kiểm tra nào.',
-                style: TextStyle(color: AppColors.textSecondary),
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.surface,
+                    ),
+                    child: const Icon(
+                      Icons.history_rounded,
+                      size: 48,
+                      color: AppColors.textHint,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Bạn chưa thực hiện bài kiểm tra nào.',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ],
               ),
             );
           }
 
-          return ListView.separated(
-            padding: EdgeInsets.all(Responsive.s(context, 16)),
-            itemCount: vm.historyList.length,
-            separatorBuilder: (context, index) =>
-                SizedBox(height: Responsive.s(context, 10)),
-            itemBuilder: (context, index) {
-              final raw = vm.historyList[index];
-              if (raw is! Map) return const SizedBox.shrink();
-              final map = Map<String, dynamic>.from(raw);
-              final assessmentId =
-                  (map['assessmentId'] ?? map['id'] ?? map['_id'])?.toString();
-              return _buildItem(TestResult.fromJson(map), assessmentId);
-            },
+          return Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: Responsive.contentMaxWidth(context),
+              ),
+              child: ListView.separated(
+                padding: EdgeInsets.all(Responsive.s(context, 16)),
+                itemCount: vm.historyList.length,
+                separatorBuilder: (context, index) =>
+                    SizedBox(height: Responsive.s(context, 12)),
+                itemBuilder: (context, index) {
+                  final raw = vm.historyList[index];
+                  if (raw is! Map) return const SizedBox.shrink();
+                  final map = Map<String, dynamic>.from(raw);
+                  final assessmentId =
+                      (map['assessmentId'] ?? map['id'] ?? map['_id'])
+                          ?.toString();
+                  return _buildItem(TestResult.fromJson(map), assessmentId);
+                },
+              ),
+            ),
           );
         },
       ),
@@ -144,25 +203,40 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
     return Consumer<CompareViewModel>(
       builder: (context, cmp, _) {
         final count = cmp.selected.length;
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.all(Responsive.s(context, 12)),
-            child: SizedBox(
-              height: Responsive.s(context, 48),
-              child: ElevatedButton.icon(
-                onPressed: cmp.canCompare
-                    ? () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const CompareScreen(),
-                        ),
-                      )
-                    : null,
-                icon: const Icon(Icons.compare_arrows_rounded),
-                label: Text(
-                  cmp.canCompare
-                      ? 'So sánh 2 bài'
-                      : 'Chọn 2 bài để so sánh ($count/2)',
+        return Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            border: Border(top: BorderSide(color: AppColors.border)),
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.all(Responsive.s(context, 12)),
+              child: SizedBox(
+                height: Responsive.s(context, 48),
+                child: ElevatedButton.icon(
+                  onPressed: cmp.canCompare
+                      ? () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const CompareScreen(),
+                          ),
+                        )
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.textPrimary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 0,
+                  ),
+                  icon: const Icon(Icons.compare_arrows_rounded),
+                  label: Text(
+                    cmp.canCompare
+                        ? 'So sánh 2 bài đã chọn'
+                        : 'Chọn 2 bài để so sánh ($count/2)',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
               ),
             ),
@@ -177,26 +251,38 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
         ? 'Sinh viên năm nhất'
         : 'Học sinh THPT';
     final status = test.isCompleted ? 'Đã hoàn thành' : 'Đang thực hiện';
+    final statusColor = test.isCompleted
+        ? AppColors.success
+        : AppColors.warning;
 
     return Consumer<CompareViewModel>(
       builder: (context, cmp, _) {
         final selected = _selecting && cmp.isSelected(test);
         return Opacity(
-          opacity: _selecting && !test.isCompleted ? 0.5 : 1,
+          opacity: _selecting && !test.isCompleted ? 0.45 : 1,
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             onTap: _selecting
                 ? () => _onTapItem(test)
                 : () => _openResult(test, assessmentId),
             child: Container(
               padding: EdgeInsets.all(Responsive.s(context, 16)),
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
+                color: selected
+                    ? AppColors.primary.withValues(alpha: 0.1)
+                    : AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: selected ? AppColors.primaryDark : AppColors.border,
-                  width: selected ? 1.5 : 1,
+                  width: selected ? 1.8 : 1,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
               child: Row(
                 children: [
@@ -214,13 +300,19 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
                             : AppColors.textHint,
                       ),
                     ),
-                  Icon(
-                    test.isCompleted
-                        ? Icons.assignment_turned_in_rounded
-                        : Icons.pending_actions_rounded,
-                    color: test.isCompleted
-                        ? AppColors.success
-                        : AppColors.warning,
+                  Container(
+                    padding: EdgeInsets.all(Responsive.s(context, 10)),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      test.isCompleted
+                          ? Icons.assignment_turned_in_rounded
+                          : Icons.pending_actions_rounded,
+                      color: statusColor,
+                      size: 22,
+                    ),
                   ),
                   SizedBox(width: Responsive.s(context, 12)),
                   Expanded(
@@ -235,6 +327,7 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                        const SizedBox(height: 4),
                         Text(
                           [
                             audience,
@@ -244,25 +337,40 @@ class _TestHistoryScreenState extends State<TestHistoryScreen> {
                           ].join(' · '),
                           style: TextStyle(
                             color: AppColors.textSecondary,
-                            fontSize: Responsive.font(context, 11),
+                            fontSize: Responsive.font(context, 11.5),
                           ),
                         ),
-                        if (test.fitScore != null)
-                          Text(
-                            'Mức độ phù hợp: ${test.fitScore!.toStringAsFixed(0)}%',
-                            style: TextStyle(
-                              color: AppColors.success,
-                              fontSize: Responsive.font(context, 11),
-                            ),
-                          ),
                       ],
                     ),
                   ),
-                  if (!_selecting)
+                  if (test.fitScore != null) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.success.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${test.fitScore!.toStringAsFixed(0)}%',
+                        style: TextStyle(
+                          color: AppColors.success,
+                          fontWeight: FontWeight.bold,
+                          fontSize: Responsive.font(context, 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (!_selecting) ...[
+                    const SizedBox(width: 4),
                     const Icon(
                       Icons.chevron_right_rounded,
                       color: AppColors.textHint,
                     ),
+                  ],
                 ],
               ),
             ),
