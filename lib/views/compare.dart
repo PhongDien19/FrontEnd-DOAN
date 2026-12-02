@@ -14,6 +14,93 @@ class CompareScreen extends StatefulWidget {
 }
 
 class _CompareScreenState extends State<CompareScreen> {
+  // Từ điển chuyển đổi ký hiệu Holland sang tên tiếng Việt đầy đủ
+  static const Map<String, String> _hollandNames = {
+    'R': 'Kỹ thuật – Thực hành',
+    'I': 'Nghiên cứu – Phân tích',
+    'A': 'Nghệ thuật – Sáng tạo',
+    'S': 'Xã hội – Cộng đồng',
+    'E': 'Quản lý – Kinh doanh',
+    'C': 'Nghiệp vụ – Tổ chức',
+  };
+
+  // Từ điển chuyển đổi 16 nhóm tính cách MBTI sang tên tiếng Việt (khớp với dichVuChamDiem.js)
+  static const Map<String, String> _personalityNames = {
+    'ISTJ': 'Người thực tế đáng tin cậy',
+    'ISFJ': 'Người bảo vệ tận tâm',
+    'INFJ': 'Người thấu hiểu và định hướng',
+    'INTJ': 'Người tư duy chiến lược',
+    'ISTP': 'Người thực hành linh hoạt',
+    'ISFP': 'Người nghệ sĩ tận tâm',
+    'INFP': 'Người lý tưởng hóa và đồng cảm',
+    'INTP': 'Người phân tích tò mò',
+    'ESTP': 'Người năng động thực tế',
+    'ESFP': 'Người biểu đạt vui vẻ',
+    'ENFP': 'Người truyền cảm hứng',
+    'ENTP': 'Người khởi xướng đổi mới',
+    'ESTJ': 'Người lãnh đạo tổ chức',
+    'ESFJ': 'Người hỗ trợ kết nối',
+    'ENFJ': 'Người dẫn dắt truyền cảm hứng',
+    'ENTJ': 'Người lãnh đạo chiến lược',
+  };
+
+  // Tên các chiều tính cách
+  static const Map<String, String> _dimensionLabels = {
+    'E/I': 'Xu hướng giao tiếp',
+    'S/N': 'Cách tiếp nhận thông tin',
+    'T/F': 'Cách ra quyết định',
+    'J/P': 'Phong cách làm việc',
+  };
+
+  // Tên từng cực tính cách
+  static const Map<String, String> _traitLabels = {
+    'E': 'Hướng ngoại',
+    'I': 'Hướng nội',
+    'S': 'Thực tế',
+    'N': 'Trực giác',
+    'T': 'Lý trí',
+    'F': 'Cảm xúc',
+    'J': 'Nguyên tắc',
+    'P': 'Linh hoạt',
+    'X': 'Chưa rõ (cân bằng)',
+  };
+
+  String _formatHollandGroup(String code) {
+    final key = code.trim().toUpperCase();
+    return _hollandNames[key] ?? code;
+  }
+
+  String _formatHollandCode(String? code) {
+    if (code == null || code.trim().isEmpty || code == '–') return 'Chưa có';
+    final letters = code.trim().toUpperCase().split('');
+    final names = letters.map((c) => _hollandNames[c] ?? c).toList();
+    return names.join(' • ');
+  }
+
+  String _formatPersonalityType(String? type) {
+    if (type == null || type.trim().isEmpty || type == '–') return 'Chưa có';
+    final key = type.trim().toUpperCase();
+    if (_personalityNames.containsKey(key)) {
+      return _personalityNames[key]!;
+    }
+    if (key.contains('X')) {
+      return 'Tính cách đang cần thêm dữ liệu';
+    }
+    return type;
+  }
+
+  String _formatDimensionName(String dim) {
+    final key = dim.trim().toUpperCase();
+    return _dimensionLabels[key] ?? dim;
+  }
+
+  String _formatTraitChoice(String? choice) {
+    if (choice == null || choice.trim().isEmpty || choice == '–')
+      return 'Chưa rõ';
+    final key = choice.trim().toUpperCase();
+    return _traitLabels[key] ?? choice;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -106,26 +193,38 @@ class _CompareScreenState extends State<CompareScreen> {
           _header(c),
           _section('Điểm số', c.scores.map(_metricRow).toList()),
           if (c.holland.isNotEmpty)
-            _section('Sở thích Holland', [
+            _section('Sở thích nghề nghiệp (Holland)', [
               if (c.hollandCodeChanged)
-                _textRow(
-                  'Mã Holland',
-                  '${c.before.hollandCode ?? '–'} → ${c.after.hollandCode ?? '–'}',
+                _stackedTextRow(
+                  'Nhóm sở thích nổi bật nhất',
+                  'Bài cũ: ${_formatHollandCode(c.before.hollandCode)}',
+                  'Bài mới: ${_formatHollandCode(c.after.hollandCode)}',
+                )
+              else if (c.after.hollandCode != null)
+                _stackedTextRow(
+                  'Nhóm sở thích nổi bật nhất',
+                  'Giữ nguyên: ${_formatHollandCode(c.after.hollandCode)}',
+                  null,
                 ),
-              ...c.holland.map(_metricRow),
+              ...c.holland.map(
+                (m) => _metricRow(m, customLabel: _formatHollandGroup(m.label)),
+              ),
             ]),
           if (c.before.mbtiType != null || c.after.mbtiType != null)
-            _section('Tính cách', [
-              _textRow(
-                'Loại tính cách',
+            _section('Xu hướng tính cách', [
+              _stackedTextRow(
+                'Nhóm tính cách',
                 c.mbtiChanged
-                    ? '${c.before.mbtiType ?? '–'} → ${c.after.mbtiType ?? '–'}'
-                    : '${c.after.mbtiType ?? '–'} (không đổi)',
+                    ? 'Bài cũ: ${_formatPersonalityType(c.before.mbtiType)}'
+                    : 'Giữ nguyên: ${_formatPersonalityType(c.after.mbtiType)}',
+                c.mbtiChanged
+                    ? 'Bài mới: ${_formatPersonalityType(c.after.mbtiType)}'
+                    : null,
               ),
               ...c.changedMbtiDimensions.map(
                 (d) => _textRow(
-                  d,
-                  '${c.before.mbtiChoices[d] ?? '–'} →${c.after.mbtiChoices[d] ?? '–'}',
+                  _formatDimensionName(d),
+                  '${_formatTraitChoice(c.before.mbtiChoices[d])} → ${_formatTraitChoice(c.after.mbtiChoices[d])}',
                 ),
               ),
             ]),
@@ -320,6 +419,7 @@ class _CompareScreenState extends State<CompareScreen> {
               ),
             ),
           ),
+          const SizedBox(width: 8),
           ...trailing,
         ],
       ),
@@ -327,28 +427,71 @@ class _CompareScreenState extends State<CompareScreen> {
   }
 
   Widget _textRow(String label, String value) => _row(label, [
-    Text(
-      value,
-      style: TextStyle(
-        color: AppColors.textPrimary,
-        fontWeight: FontWeight.w600,
-        fontSize: Responsive.font(context, 13),
+    Flexible(
+      child: Text(
+        value,
+        textAlign: TextAlign.end,
+        style: TextStyle(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w600,
+          fontSize: Responsive.font(context, 12.5),
+        ),
       ),
     ),
   ]);
 
-  Widget _metricRow(MetricDelta m) => _row(m.label, [
-    Text(
-      '${_n(m.before)} →${_n(m.after)}',
-      style: TextStyle(
-        color: AppColors.textPrimary,
-        fontWeight: FontWeight.w500,
-        fontSize: Responsive.font(context, 13),
+  Widget _stackedTextRow(String title, String line1, String? line2) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: Responsive.font(context, 12),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            line1,
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: Responsive.font(context, 12.5),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (line2 != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              line2,
+              style: TextStyle(
+                color: AppColors.primaryDark,
+                fontSize: Responsive.font(context, 12.5),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ],
       ),
-    ),
-    const SizedBox(width: 8),
-    _deltaChip(m.delta),
-  ]);
+    );
+  }
+
+  Widget _metricRow(MetricDelta m, {String? customLabel}) =>
+      _row(customLabel ?? m.label, [
+        Text(
+          '${_n(m.before)} → ${_n(m.after)}',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w500,
+            fontSize: Responsive.font(context, 13),
+          ),
+        ),
+        const SizedBox(width: 8),
+        _deltaChip(m.delta),
+      ]);
 
   Widget _majorRow(MajorChange m) {
     if (m.isNew) return _row(m.name, [_pill('Mới', AppColors.success)]);
@@ -357,7 +500,7 @@ class _CompareScreenState extends State<CompareScreen> {
     }
     return _row(m.name, [
       Text(
-        '${_n(m.before)} →${_n(m.after)}',
+        '${_n(m.before)} → ${_n(m.after)}',
         style: TextStyle(
           color: AppColors.textPrimary,
           fontWeight: FontWeight.w500,
