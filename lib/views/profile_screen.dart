@@ -240,7 +240,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           SizedBox(height: Responsive.s(context, 16)),
                           TextFormField(
                             controller: _hobbyController,
-                            maxLines: 2,
+                            textAlignVertical: TextAlignVertical.center,
                             style: const TextStyle(
                               color: AppColors.textPrimary,
                             ),
