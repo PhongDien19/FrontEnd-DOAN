@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../utils/app_colors.dart';
 import '../utils/responsive.dart';
@@ -54,15 +55,17 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        elevation: 0.5,
+        shadowColor: Colors.black12,
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
             color: AppColors.textPrimary,
+            size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
@@ -87,7 +90,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 Text(
                   'Cố Vấn Hướng Nghiệp AI',
                   style: TextStyle(
-                    fontSize: Responsive.font(context, 14.5),
+                    fontSize: Responsive.font(context, 15),
                     fontWeight: FontWeight.bold,
                     color: AppColors.textPrimary,
                   ),
@@ -161,7 +164,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           ),
                           SizedBox(width: Responsive.s(context, 10)),
                           Text(
-                            'AI đang phân tích câu hỏi...',
+                            'AI đang tổng hợp câu trả lời...',
                             style: TextStyle(
                               fontSize: Responsive.font(context, 12),
                               color: AppColors.textSecondary,
@@ -172,13 +175,13 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   Container(
                     padding: EdgeInsets.fromLTRB(
-                      Responsive.s(context, 16),
+                      Responsive.s(context, 14),
                       Responsive.s(context, 10),
-                      Responsive.s(context, 16),
+                      Responsive.s(context, 14),
                       Responsive.s(context, 12),
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: Colors.white,
                       border: Border(top: BorderSide(color: AppColors.border)),
                     ),
                     child: SafeArea(
@@ -191,9 +194,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                 horizontal: 16,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.background,
+                                color: const Color(0xFFF3F4F6),
                                 borderRadius: BorderRadius.circular(24),
-                                border: Border.all(color: AppColors.border),
                               ),
                               child: TextField(
                                 controller: _textController,
@@ -246,16 +248,131 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  /// Bộ phân tích Markdown đơn giản để làm sạch ## và **...**
+  Widget _buildFormattedMessage(String rawText, bool isUser) {
+    final baseFontSize = Responsive.font(context, 13.5);
+    final baseStyle = TextStyle(
+      color: AppColors.textPrimary,
+      fontSize: baseFontSize,
+      height: 1.55,
+    );
+
+    if (isUser) {
+      return Text(
+        rawText,
+        style: baseStyle.copyWith(fontWeight: FontWeight.w500),
+      );
+    }
+
+    final lines = rawText.split('\n');
+    final List<Widget> widgets = [];
+
+    for (final line in lines) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty) {
+        widgets.add(const SizedBox(height: 8));
+        continue;
+      }
+
+      // Tiêu đề dạng ## hoặc ###
+      if (trimmed.startsWith('### ') || trimmed.startsWith('## ')) {
+        final headingText = trimmed.replaceFirst(RegExp(r'^#{2,3}\s+'), '');
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 4),
+            child: Text(
+              headingText.replaceAll('**', ''),
+              style: TextStyle(
+                color: AppColors.primaryDark,
+                fontSize: baseFontSize + 1,
+                fontWeight: FontWeight.bold,
+                height: 1.4,
+              ),
+            ),
+          ),
+        );
+        continue;
+      }
+
+      // Gạch đầu dòng dạng "- " hoặc "* "
+      String contentLine = line;
+      bool isBullet = false;
+      if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+        isBullet = true;
+        contentLine = trimmed.substring(2);
+      }
+
+      // Tách các cụm in đậm **text**
+      final spans = <TextSpan>[];
+      final regex = RegExp(r'\*\*(.+?)\*\*');
+      int lastIndex = 0;
+
+      for (final match in regex.allMatches(contentLine)) {
+        if (match.start > lastIndex) {
+          spans.add(
+            TextSpan(text: contentLine.substring(lastIndex, match.start)),
+          );
+        }
+        spans.add(
+          TextSpan(
+            text: match.group(1),
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF111827),
+            ),
+          ),
+        );
+        lastIndex = match.end;
+      }
+      if (lastIndex < contentLine.length) {
+        spans.add(TextSpan(text: contentLine.substring(lastIndex)));
+      }
+
+      final richText = Text.rich(TextSpan(style: baseStyle, children: spans));
+
+      if (isBullet) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 7, right: 8),
+                  child: Icon(
+                    Icons.circle,
+                    size: 5,
+                    color: AppColors.primaryDark,
+                  ),
+                ),
+                Expanded(child: richText),
+              ],
+            ),
+          ),
+        );
+      } else {
+        widgets.add(
+          Padding(padding: const EdgeInsets.only(bottom: 4), child: richText),
+        );
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: widgets,
+    );
+  }
+
   Widget _buildChatBubble(
     ChatViewModel vm,
     ChatMessage msg, {
     required bool isLast,
   }) {
     final isUser = msg.isUser;
-    final maxBubbleWidth = MediaQuery.of(context).size.width * 0.78;
+    final maxBubbleWidth = MediaQuery.of(context).size.width * 0.80;
 
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: Responsive.s(context, 5)),
+      padding: EdgeInsets.symmetric(vertical: Responsive.s(context, 6)),
       child: Column(
         crossAxisAlignment: isUser
             ? CrossAxisAlignment.end
@@ -265,12 +382,12 @@ class _ChatScreenState extends State<ChatScreen> {
             mainAxisAlignment: isUser
                 ? MainAxisAlignment.end
                 : MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!isUser) ...[
                 Container(
-                  margin: const EdgeInsets.only(right: 8, bottom: 2),
-                  padding: const EdgeInsets.all(6),
+                  margin: const EdgeInsets.only(right: 8, top: 2),
+                  padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: AppColors.primary.withValues(alpha: 0.2),
@@ -282,36 +399,59 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
               ],
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: maxBubbleWidth),
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: Responsive.s(context, 15),
-                    vertical: Responsive.s(context, 12),
-                  ),
-                  decoration: BoxDecoration(
-                    color: isUser ? AppColors.primary : AppColors.surface,
-                    borderRadius: BorderRadius.only(
-                      topLeft: const Radius.circular(18),
-                      topRight: const Radius.circular(18),
-                      bottomLeft: Radius.circular(isUser ? 18 : 4),
-                      bottomRight: Radius.circular(isUser ? 4 : 18),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxBubbleWidth),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Responsive.s(context, 15),
+                      vertical: Responsive.s(context, 12),
                     ),
-                    border: isUser ? null : Border.all(color: AppColors.border),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.025),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
+                    decoration: BoxDecoration(
+                      color: isUser
+                          ? AppColors.primary
+                          : const Color(0xFFF3F4F6),
+                      borderRadius: BorderRadius.only(
+                        topLeft: const Radius.circular(18),
+                        topRight: const Radius.circular(18),
+                        bottomLeft: Radius.circular(isUser ? 18 : 4),
+                        bottomRight: Radius.circular(isUser ? 4 : 18),
                       ),
-                    ],
-                  ),
-                  child: Text(
-                    msg.text,
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: Responsive.font(context, 13.5),
-                      height: 1.45,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildFormattedMessage(msg.text, isUser),
+                        if (!isUser) ...[
+                          const SizedBox(height: 6),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: InkWell(
+                              onTap: () {
+                                Clipboard.setData(
+                                  ClipboardData(text: msg.text),
+                                );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Đã sao chép nội dung tư vấn',
+                                    ),
+                                    duration: Duration(seconds: 1),
+                                  ),
+                                );
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.all(2),
+                                child: Icon(
+                                  Icons.copy_rounded,
+                                  size: 14,
+                                  color: AppColors.textHint,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
@@ -324,8 +464,8 @@ class _ChatScreenState extends State<ChatScreen> {
               msg.options!.isNotEmpty)
             Padding(
               padding: EdgeInsets.only(
-                left: 36,
-                top: Responsive.s(context, 8),
+                left: 38,
+                top: Responsive.s(context, 10),
                 bottom: Responsive.s(context, 4),
               ),
               child: Wrap(
@@ -341,10 +481,10 @@ class _ChatScreenState extends State<ChatScreen> {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: AppColors.primaryDark.withValues(alpha: 0.5),
+                          color: AppColors.primaryDark.withValues(alpha: 0.4),
                         ),
                       ),
                       child: Text(
