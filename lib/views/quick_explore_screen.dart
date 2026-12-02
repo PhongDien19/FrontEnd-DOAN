@@ -15,6 +15,14 @@ class _QuickExploreScreenState extends State<QuickExploreScreen> {
   final _searchController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<QuickExploreViewModel>().searchCareer();
+    });
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -34,7 +42,7 @@ class _QuickExploreScreenState extends State<QuickExploreScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: Text(
-          'Khám Phá Nhanh Ngành Nghề',
+          'Từ Điển Ngành Nghề & Xu Hướng',
           style: TextStyle(
             fontSize: Responsive.font(context, 16),
             fontWeight: FontWeight.bold,
@@ -61,7 +69,7 @@ class _QuickExploreScreenState extends State<QuickExploreScreen> {
                   padding: EdgeInsets.all(Responsive.s(context, 20)),
                   child: Column(
                     children: [
-                      // Thanh tìm kiếm nâng cấp
+                      // Thanh tìm kiếm
                       Container(
                         padding: EdgeInsets.only(
                           left: Responsive.s(context, 16),
@@ -96,7 +104,7 @@ class _QuickExploreScreenState extends State<QuickExploreScreen> {
                                 ),
                                 decoration: const InputDecoration(
                                   hintText:
-                                      'Nhập tên ngành nghề (VD: Lập trình Flutter)...',
+                                      'Tìm nghề nghiệp, ngành học, kỹ năng...',
                                   hintStyle: TextStyle(
                                     color: AppColors.textHint,
                                     fontSize: 13,
@@ -106,6 +114,14 @@ class _QuickExploreScreenState extends State<QuickExploreScreen> {
                                 onSubmitted: (_) => _onSearch(vm),
                               ),
                             ),
+                            if (_searchController.text.isNotEmpty)
+                              IconButton(
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  _onSearch(vm);
+                                },
+                              ),
                             Material(
                               color: AppColors.primary,
                               borderRadius: BorderRadius.circular(12),
@@ -127,9 +143,9 @@ class _QuickExploreScreenState extends State<QuickExploreScreen> {
                           ],
                         ),
                       ),
-                      SizedBox(height: Responsive.s(context, 22)),
+                      SizedBox(height: Responsive.s(context, 18)),
 
-                      // Nội dung hiển thị
+                      // Danh sách kết quả
                       Expanded(child: _buildResultContent(vm)),
                     ],
                   ),
@@ -168,169 +184,168 @@ class _QuickExploreScreenState extends State<QuickExploreScreen> {
       );
     }
 
-    if (vm.exploreData == null) {
+    if (vm.careers.isEmpty) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.primary.withValues(alpha: 0.14),
-                ),
-                child: const Icon(
-                  Icons.travel_explore_rounded,
-                  size: 52,
-                  color: AppColors.primaryDark,
-                ),
-              ),
-              SizedBox(height: Responsive.s(context, 16)),
-              Text(
-                'Tra cứu nhanh ngành nghề',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: Responsive.font(context, 16),
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SizedBox(height: Responsive.s(context, 6)),
-              Text(
-                'Nhập từ khóa ngành nghề bất kỳ để AI tổng hợp mô tả công việc và bộ kỹ năng cần thiết.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: Responsive.font(context, 13),
-                  height: 1.4,
-                ),
-              ),
-            ],
+        child: Text(
+          'Không tìm thấy nghề nghiệp phù hợp với từ khóa.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: Responsive.font(context, 14),
           ),
         ),
       );
     }
 
-    final overview =
-        vm.exploreData!['overview']?.toString() ?? 'Chưa có thông tin.';
-    final skills = vm.exploreData!['skills'] as List? ?? [];
+    return ListView.separated(
+      itemCount: vm.careers.length,
+      separatorBuilder: (_, __) => SizedBox(height: Responsive.s(context, 14)),
+      itemBuilder: (context, index) {
+        final item = vm.careers[index];
+        final name = item['name']?.toString() ?? 'Nghề nghiệp';
+        final majorName = item['majorName']?.toString() ?? '';
+        final category = item['category']?.toString() ?? '';
+        final description = item['description']?.toString() ?? '';
+        final skills = (item['skillsRequired'] as List? ?? [])
+            .map((e) => e.toString())
+            .toList();
+        final subjects = (item['subjectRequirements'] as List? ?? [])
+            .map((e) => e.toString())
+            .toList();
+        final outlook = item['jobOutlook'] is Map
+            ? Map<String, dynamic>.from(item['jobOutlook'] as Map)
+            : <String, dynamic>{};
 
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 4,
-                height: 18,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Tổng Quan Ngành Nghề',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: Responsive.font(context, 15),
-                  fontWeight: FontWeight.bold,
-                ),
+        return Container(
+          padding: EdgeInsets.all(Responsive.s(context, 16)),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
-          SizedBox(height: Responsive.s(context, 12)),
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(Responsive.s(context, 18)),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Text(
-              overview,
-              style: TextStyle(
-                color: AppColors.textBody,
-                height: 1.55,
-                fontSize: Responsive.font(context, 13.5),
-              ),
-            ),
-          ),
-          SizedBox(height: Responsive.s(context, 22)),
-          if (skills.isNotEmpty) ...[
-            Row(
-              children: [
-                Container(
-                  width: 4,
-                  height: 18,
-                  decoration: BoxDecoration(
-                    color: AppColors.success,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Kỹ Năng Cần Có',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: Responsive.font(context, 15),
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: Responsive.s(context, 12)),
-            Wrap(
-              spacing: 8,
-              runSpacing: 10,
-              children: skills.map((s) {
-                return Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.success.withValues(alpha: 0.4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.work_outline_rounded,
+                      color: AppColors.primaryDark,
+                      size: 20,
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.check_circle_outline_rounded,
-                        size: 16,
-                        color: AppColors.success,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: Responsive.font(context, 15.5),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Ngành: $majorName${category.isNotEmpty ? ' • $category' : ''}',
+                          style: TextStyle(
+                            color: AppColors.primaryDark,
+                            fontSize: Responsive.font(context, 12),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (description.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  description,
+                  style: TextStyle(
+                    color: AppColors.textBody,
+                    fontSize: Responsive.font(context, 13),
+                    height: 1.45,
+                  ),
+                ),
+              ],
+              if (outlook.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.success.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    'Xu hướng việc làm: ${outlook['trend'] ?? outlook['demand'] ?? outlook.values.join(' • ')}',
+                    style: TextStyle(
+                      color: AppColors.success,
+                      fontSize: Responsive.font(context, 12),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+              if (subjects.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'Tổ hợp môn xét tuyển: ${subjects.join(', ')}',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: Responsive.font(context, 12),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+              if (skills.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: skills.map((s) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        s.toString(),
+                      decoration: BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Text(
+                        s,
                         style: TextStyle(
                           color: AppColors.textPrimary,
-                          fontSize: Responsive.font(context, 12.5),
-                          fontWeight: FontWeight.w500,
+                          fontSize: Responsive.font(context, 11.5),
                         ),
                       ),
-                    ],
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
-        ],
-      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

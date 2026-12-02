@@ -2,32 +2,36 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 
 class QuickExploreViewModel extends ChangeNotifier {
+  JsonList _careers = [];
+  JsonList get careers => _careers;
+
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
-  Map<String, dynamic>? _exploreData;
-  Map<String, dynamic>? get exploreData => _exploreData;
-
-  Future<void> searchCareer(String keyword) async {
-    final trimmed = keyword.trim();
-    if (trimmed.isEmpty) return;
-
+  Future<void> searchCareer([String keyword = '']) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
-    final res = await ApiService.searchCareer({'keyword': trimmed});
-
-    _isLoading = false;
-    if (res['success'] == true) {
-      _exploreData = res['data'] ?? res;
-    } else {
-      _errorMessage =
-          res['message'] ?? 'Không tìm thấy thông tin cho ngành này.';
+    try {
+      final res = await ApiService.searchCareer({'keyword': keyword});
+      if (res['success'] == true) {
+        final rawList = res['careers'] as List? ?? [];
+        _careers = rawList.map((e) => JsonMap.from(e as Map)).toList();
+      } else {
+        _errorMessage =
+            res['errorMessage'] ??
+            res['message'] ??
+            'Không thể tải dữ liệu nghề nghiệp.';
+      }
+    } catch (e) {
+      _errorMessage = 'Lỗi kết nối máy chủ: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-    notifyListeners();
   }
 }

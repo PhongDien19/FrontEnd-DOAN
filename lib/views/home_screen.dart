@@ -7,9 +7,13 @@ import '../utils/responsive.dart';
 import '../viewmodels/home_viewmodel.dart';
 import 'assessment_flow_screen.dart';
 import 'assessment_result_screen.dart';
+import 'chat_screen.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
+import 'quick_explore_screen.dart';
 import 'test_history_screen.dart';
+
+typedef HomeCardItem = Map<String, dynamic>;
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -152,6 +156,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   SizedBox(height: Responsive.s(context, 18)),
 
                   _buildAssessmentCard(context),
+                  SizedBox(height: Responsive.s(context, 14)),
+
+                  _buildQuickToolsRow(context),
                   SizedBox(height: Responsive.s(context, 26)),
 
                   Row(
@@ -399,8 +406,154 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildQuickToolsRow(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: InkWell(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const QuickExploreScreen(),
+                ),
+              );
+            },
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              padding: EdgeInsets.all(Responsive.s(context, 14)),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.border),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(Responsive.s(context, 9)),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.travel_explore_rounded,
+                      color: AppColors.primaryDark,
+                      size: 20,
+                    ),
+                  ),
+                  SizedBox(width: Responsive.s(context, 10)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Từ điển nghề',
+                          style: TextStyle(
+                            fontSize: Responsive.font(context, 13),
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Tra cứu ngành & xu hướng',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: Responsive.font(context, 10.5),
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        SizedBox(width: Responsive.s(context, 12)),
+        Expanded(
+          child: InkWell(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ChatScreen()),
+              );
+            },
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              padding: EdgeInsets.all(Responsive.s(context, 14)),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.border),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(Responsive.s(context, 9)),
+                    decoration: BoxDecoration(
+                      color: AppColors.success.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.support_agent_rounded,
+                      color: AppColors.success,
+                      size: 20,
+                    ),
+                  ),
+                  SizedBox(width: Responsive.s(context, 10)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Hỏi đáp AI',
+                          style: TextStyle(
+                            fontSize: Responsive.font(context, 13),
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Tư vấn lộ trình 24/7',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: Responsive.font(context, 10.5),
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildPillarSection(BuildContext context) {
-    final pillars = [
+    final List<HomeCardItem> pillars = [
       {
         'title': 'Hồ sơ học tập',
         'subtitle': 'Điểm số & môn thế mạnh',
@@ -427,7 +580,7 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     ];
 
-    final fifthPillar = {
+    final HomeCardItem fifthPillar = {
       'title': 'Cơ hội nghề nghiệp',
       'subtitle': 'Nhu cầu thị trường & định hướng khu vực',
       'icon': Icons.work_outline_rounded,
@@ -508,7 +661,6 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
         const SizedBox(height: 12),
-        // Thẻ thứ 5 trải full chiều ngang để cân đối bố cục
         Container(
           padding: EdgeInsets.all(Responsive.s(context, 14)),
           decoration: BoxDecoration(

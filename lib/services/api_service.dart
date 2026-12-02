@@ -2,18 +2,20 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
+typedef JsonMap = Map<String, dynamic>;
+typedef HeaderMap = Map<String, String>;
+typedef JsonList = List<JsonMap>;
+
 class ApiService {
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
 
-  // Có truyền API_BASE_URL thì dùng; không thì: web -> localhost, còn lại -> IP máy
   static const String baseUrl = _envBaseUrl != ''
       ? _envBaseUrl
       : (kIsWeb ? 'http://localhost:5000/api' : 'http://192.168.1.2:5000/api');
 
-  // Lưu trữ userId của người dùng hiện tại để tự động đính kèm vào header
   static String? currentUserId;
+  static String? authToken;
 
-  // Helper để sinh sessionId ngẫu nhiên cho các bài test
   static String generateSessionId(String prefix) {
     final rand = DateTime.now().millisecondsSinceEpoch.toString().substring(8);
     return '${prefix}_$rand';
@@ -22,20 +24,23 @@ class ApiService {
   static const Duration _defaultTimeout = Duration(seconds: 35);
   static const Duration _aiTimeout = Duration(seconds: 120);
 
-  // Header cơ bản có kèm userId nếu đã đăng nhập
-  static Map<String, String> get _headers {
-    final headers = {'Content-Type': 'application/json; charset=utf-8'};
+  static HeaderMap get _headers {
+    final headers = <String, String>{
+      'Content-Type': 'application/json; charset=utf-8',
+    };
     if (currentUserId != null) {
       headers['x-user-id'] = currentUserId!;
+    }
+    if (authToken != null && authToken!.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
     }
     return headers;
   }
 
-  // Parse JSON an toàn
-  static Map<String, dynamic> _safeParseResponse(http.Response response) {
+  static JsonMap _safeParseResponse(http.Response response) {
     try {
       final parsed = jsonDecode(response.body);
-      if (parsed is Map<String, dynamic>) {
+      if (parsed is JsonMap) {
         if (parsed['success'] == false && response.statusCode >= 400) {
           return {
             ...parsed,
@@ -63,13 +68,7 @@ class ApiService {
 
   // --- 1. AUTHENTICATION ---
 
-  /// Gọi API xác thực. Thử /auth/<action> trước (log server ghi nhóm /api/auth),
-  /// nếu server trả 404 thì thử /<action>. Khi đã biết chắc đường dẫn đúng,
-  /// có thể bỏ nhánh còn lại cho gọn.
-  static Future<http.Response> _postAuth(
-    String action,
-    Map<String, dynamic> body,
-  ) async {
+  static Future<http.Response> _postAuth(String action, JsonMap body) async {
     const headers = {'Content-Type': 'application/json; charset=utf-8'};
     final payload = jsonEncode(body);
 
@@ -89,10 +88,7 @@ class ApiService {
     return response;
   }
 
-  static Future<Map<String, dynamic>> login(
-    String email,
-    String password,
-  ) async {
+  static Future<JsonMap> login(String email, String password) async {
     try {
       final response = await _postAuth('login', {
         'email': email,
@@ -104,6 +100,7 @@ class ApiService {
         currentUserId = (data['user'] != null
             ? data['user']['id']?.toString()
             : null);
+        authToken = data['token']?.toString();
       }
       return data;
     } catch (e) {
@@ -111,7 +108,7 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> register(
+  static Future<JsonMap> register(
     String email,
     String password,
     String fullName,
@@ -130,7 +127,7 @@ class ApiService {
 
   // --- 2. USER PROFILE & HISTORY ---
 
-  static Future<Map<String, dynamic>> getProfile(String userId) async {
+  static Future<JsonMap> getProfile(String userId) async {
     try {
       final response = await http
           .get(Uri.parse('$baseUrl/profile/$userId'), headers: _headers)
@@ -141,9 +138,9 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> updateProfile(
+  static Future<JsonMap> updateProfile(
     String userId,
-    Map<String, dynamic> profileData,
+    JsonMap profileData,
   ) async {
     try {
       final response = await http
@@ -162,7 +159,7 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> getHistory(String userId) async {
+  static Future<JsonMap> getHistory(String userId) async {
     try {
       final response = await http
           .get(
@@ -176,7 +173,7 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> startAssessment({
+  static Future<JsonMap> startAssessment({
     required String flow,
     required String audience,
     required String preferredRegion,
@@ -194,9 +191,9 @@ class ApiService {
               'flow': flow,
               'audience': audience,
               'preferredRegion': preferredRegion,
-              'userId': ?userId,
-              'targetMajorId': ?targetMajorId,
-              'certaintyLevel': ?certaintyLevel,
+              if (userId != null) 'userId': userId,
+              if (targetMajorId != null) 'targetMajorId': targetMajorId,
+              if (certaintyLevel != null) 'certaintyLevel': certaintyLevel,
               if (targetReason != null && targetReason.isNotEmpty)
                 'targetReason': targetReason,
             }),
@@ -208,7 +205,7 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> getAssessmentQuestions(
+  static Future<JsonMap> getAssessmentQuestions(
     String assessmentId,
     String section,
   ) async {
@@ -225,10 +222,10 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> submitAssessmentSection({
+  static Future<JsonMap> submitAssessmentSection({
     required String assessmentId,
     required String sectionType,
-    required List<Map<String, dynamic>> answers,
+    required JsonList answers,
   }) async {
     try {
       final response = await http
@@ -244,9 +241,7 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> getAssessmentResult(
-    String assessmentId,
-  ) async {
+  static Future<JsonMap> getAssessmentResult(String assessmentId) async {
     try {
       final response = await http
           .get(
@@ -260,7 +255,7 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> submitAssessmentTrustCheck({
+  static Future<JsonMap> submitAssessmentTrustCheck({
     required String assessmentId,
     required int trustScore,
     required String feedbackText,
@@ -285,7 +280,7 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> getMajors() async {
+  static Future<JsonMap> getMajors() async {
     try {
       final response = await http
           .get(Uri.parse('$baseUrl/majors'), headers: _headers)
@@ -298,7 +293,7 @@ class ApiService {
 
   // --- 3. AI CHAT & CONSULT ---
 
-  static Future<Map<String, dynamic>> askChatbot(String question) async {
+  static Future<JsonMap> askChatbot(String question) async {
     try {
       final response = await http
           .post(
@@ -313,35 +308,47 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> sendChatMessage(
+  static Future<JsonMap> sendChatMessage(
     String message, {
-    Map<String, dynamic>? context,
+    JsonMap? context,
   }) async {
     return askChatbot(message);
   }
 
-  static Future<Map<String, dynamic>> searchCareer(
-    Map<String, dynamic> info,
-  ) async {
+  // --- 4. TRA CỨU TỪ ĐIỂN NGÀNH NGHỀ ---
+
+  static Future<JsonMap> searchCareer(JsonMap info) async {
     try {
+      final keyword = (info['keyword'] ?? info['query'] ?? info['career'] ?? '')
+          .toString()
+          .trim();
+      final category = (info['category'] ?? '').toString().trim();
+
+      final uri = Uri.parse('$baseUrl/careers/explore').replace(
+        queryParameters: {
+          if (keyword.isNotEmpty) 'search': keyword,
+          if (category.isNotEmpty) 'category': category,
+          'limit': '30',
+        },
+      );
+
       final response = await http
-          .post(
-            Uri.parse('$baseUrl/search/career'),
-            headers: _headers,
-            body: jsonEncode(info),
-          )
-          .timeout(_aiTimeout);
+          .get(uri, headers: _headers)
+          .timeout(_defaultTimeout);
       return _safeParseResponse(response);
     } catch (e) {
-      return {'success': false, 'message': 'Lỗi kết nối tìm kiếm: $e'};
+      return {
+        'success': false,
+        'message': 'Lỗi kết nối tra cứu nghề nghiệp: $e',
+      };
     }
   }
 
-  // --- 6. COMPREHENSIVE ASSESSMENT ---
+  // --- 5. COMPREHENSIVE ASSESSMENT ---
 
-  static Future<Map<String, dynamic>> getComprehensiveAssessment(
+  static Future<JsonMap> getComprehensiveAssessment(
     String userId,
-    Map<String, dynamic> context,
+    JsonMap context,
   ) async {
     try {
       final response = await http
@@ -357,16 +364,16 @@ class ApiService {
     }
   }
 
-  // --- 7. DYNAMIC SURVEY ---
+  // --- 6. DYNAMIC SURVEY ---
 
-  static Future<Map<String, dynamic>> initSurvey(
+  static Future<JsonMap> initSurvey(
     String mode,
     String? targetCareer, {
     int? age,
     String? education,
     String? location,
     String? hobby,
-    Map<String, dynamic>? academicData,
+    JsonMap? academicData,
   }) async {
     try {
       final response = await http
@@ -392,7 +399,7 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> submitSurvey(
+  static Future<JsonMap> submitSurvey(
     String sessionId,
     List<int> answers,
   ) async {
@@ -410,7 +417,7 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> feedbackSurvey(
+  static Future<JsonMap> feedbackSurvey(
     String surveyId,
     int ratingScore,
     String comment,
